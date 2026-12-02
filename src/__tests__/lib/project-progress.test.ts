@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   describeDueDate,
   describeLastWorked,
+  describeSession,
   formatDuration,
+  pickSessions,
   summarizeProjectTime,
   wholeDaysBetween,
 } from "@/lib/project-progress";
@@ -107,5 +109,44 @@ describe("describeLastWorked", () => {
     const monday = { now: new Date("2026-11-30T10:00:00Z"), weekStart: new Date("2026-11-30T00:00:00Z") };
 
     expect(describeLastWorked([], [new Date("2026-11-29T20:00:00Z")], monday)).toBe("Last worked on yesterday");
+  });
+});
+
+describe("pickSessions", () => {
+  const now = new Date("2026-11-26T12:00:00Z");
+  const named = (title: string, start: string, end: string) => ({ title, ...session(start, end) });
+
+  it("takes the latest past sessions and the soonest coming ones, two of each", () => {
+    const sessions = [
+      named("Plan", "2026-11-10T09:00:00Z", "2026-11-10T10:00:00Z"),
+      named("Buy boards", "2026-11-21T09:00:00Z", "2026-11-21T10:00:00Z"),
+      named("Dig beds", "2026-11-24T09:00:00Z", "2026-11-24T10:30:00Z"),
+      named("Buy seeds", "2026-12-03T15:00:00Z", "2026-12-03T16:00:00Z"),
+      named("Plant", "2026-12-05T09:00:00Z", "2026-12-05T10:00:00Z"),
+      named("Water", "2026-12-07T09:00:00Z", "2026-12-07T10:00:00Z"),
+    ];
+
+    const { recent, upcoming } = pickSessions(sessions, now);
+
+    expect(recent.map((s) => s.title)).toEqual(["Dig beds", "Buy boards"]);
+    expect(upcoming.map((s) => s.title)).toEqual(["Buy seeds", "Plant"]);
+  });
+
+  it("counts a session going on now as recent", () => {
+    const { recent, upcoming } = pickSessions([named("Weed", "2026-11-26T11:30:00Z", "2026-11-26T12:30:00Z")], now);
+
+    expect(recent).toHaveLength(1);
+    expect(upcoming).toHaveLength(0);
+  });
+});
+
+describe("describeSession", () => {
+  const dig = { title: "Dig beds", ...session("2026-11-24T09:00:00Z", "2026-11-24T10:30:00Z") };
+  const seeds = { title: "Buy seeds", ...session("2026-12-03T15:00:00Z", "2026-12-03T16:00:00Z") };
+
+  it("gives a past session's length and a coming one's start time", () => {
+    expect(describeSession(dig, "recent", false)).toBe("Tue, Nov 24 · 1h 30m · Dig beds");
+    expect(describeSession(seeds, "upcoming", false)).toBe("Thu, Dec 3 · 3 PM · Buy seeds");
+    expect(describeSession(seeds, "upcoming", true)).toBe("Thu, Dec 3 · 15:00 · Buy seeds");
   });
 });

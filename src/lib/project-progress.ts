@@ -2,6 +2,8 @@
 // countdown and how long a finished project took. No database here; the
 // popup hands in what it read.
 
+import { formatClockTime } from "./hour-labels";
+
 const MINUTE = 60 * 1000;
 const DAY = 24 * 60 * MINUTE;
 
@@ -84,6 +86,48 @@ export function describeLastWorked(
 
   const daysAgo = Math.round((startOfDay(now) - startOfDay(last)) / DAY);
   return `Last worked on ${daysAgo === 1 ? "yesterday" : `${plural(daysAgo, "day")} ago`}`;
+}
+
+/**
+ * The sessions for a project's session list: the latest ones already
+ * started (a session going on now counts) and the soonest ones still to
+ * come, `count` of each. Times are wall-clock, like `now`.
+ */
+export function pickSessions<T extends Session>(sessions: T[], now: Date, count = 2) {
+  return {
+    recent: sessions
+      .filter((session) => session.startAt <= now)
+      .toSorted((a, b) => b.startAt.getTime() - a.startAt.getTime())
+      .slice(0, count),
+    upcoming: sessions
+      .filter((session) => session.startAt > now)
+      .toSorted((a, b) => a.startAt.getTime() - b.startAt.getTime())
+      .slice(0, count),
+  };
+}
+
+/**
+ * One line of the session list: "Tue, Nov 24 · 1h 30m · Dig beds" for a
+ * past session (how long it was), "Thu, Dec 3 · 3 PM · Buy seeds" for one
+ * coming up (when it starts, in the user's 12- or 24-hour clock).
+ */
+export function describeSession(
+  session: Session & { title: string },
+  kind: "recent" | "upcoming",
+  use24HourClock: boolean,
+) {
+  // Wall-clock times sit in the UTC fields, so read them as UTC.
+  const day = session.startAt.toLocaleDateString("en-US", {
+    weekday: "short",
+    month: "short",
+    day: "numeric",
+    timeZone: "UTC",
+  });
+  const detail =
+    kind === "recent"
+      ? formatDuration(Math.round((session.endAt.getTime() - session.startAt.getTime()) / MINUTE))
+      : formatClockTime(session.startAt, use24HourClock);
+  return `${day} · ${detail} · ${session.title}`;
 }
 
 /** How many days a project ran, counting any started day (at least 1). */

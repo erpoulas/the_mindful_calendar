@@ -195,11 +195,20 @@ describe("listProjectSessions", () => {
       });
       const startAt = new Date("2026-11-24T09:00:00Z");
       const endAt = new Date("2026-11-24T11:00:00Z");
-      await createCalendarEvent(tx, { userId: "test-user-1", title: "Dig beds", startAt, endAt, projectId: project.id });
+      const event = await createCalendarEvent(tx, {
+        userId: "test-user-1",
+        title: "Dig beds",
+        startAt,
+        endAt,
+        projectId: project.id,
+      });
 
       const sessions = await listProjectSessions(tx, "test-user-1");
 
-      expect(sessions).toEqual([{ projectId: project.id, startAt, endAt }]);
+      // id, title and journalEntry let the session list name and open each one.
+      expect(sessions).toEqual([
+        { id: event.id, title: "Dig beds", projectId: project.id, startAt, endAt, journalEntry: null },
+      ]);
     });
   });
 

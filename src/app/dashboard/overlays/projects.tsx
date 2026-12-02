@@ -19,12 +19,14 @@ import {
 import { scheduleProjectTaskNowAction } from "@/app/actions/schedule-now";
 import { getCurrentUserId } from "@/lib/auth";
 import { getWeekRange } from "@/lib/calendar-week";
-import { dashboardRoutes } from "@/lib/dashboard-routes";
+import { calendarEventHref, dashboardRoutes } from "@/lib/dashboard-routes";
 import { findIntentionColor } from "@/lib/intention-colors";
 import { dueDateInputValue, formatDueDate } from "@/lib/project-due-date";
 import {
   describeLastWorked,
+  describeSession,
   formatDuration,
+  pickSessions,
   summarizeProjectTime,
   wholeDaysBetween,
 } from "@/lib/project-progress";
@@ -33,6 +35,7 @@ import {
   storedProjectDetail,
   storedProjects,
   storedProjectSessions,
+  storedSettings,
   storedTimezone,
 } from "@/lib/stored-reads";
 import { toWallClockDate } from "@/lib/wall-clock";
@@ -45,9 +48,10 @@ import { pageHeadingClassName, softCardLinkClassName } from "./photo-page-styles
 import { PopupEmptyState } from "./popup-empty-state";
 import { ProjectDueDate } from "./project-due-date";
 import { type FolderTabsOpen, ProjectFolderTabs } from "./project-folder-tabs";
+import { ProjectSessions } from "./project-sessions";
 import { ProjectStatusControls } from "./project-status";
 
-type Session = { projectId: string; startAt: Date; endAt: Date };
+type Session = Awaited<ReturnType<typeof storedProjectSessions>>[number];
 type Clock = { now: Date; weekStart: Date; weekEnd: Date };
 
 /** Minutes put into one project, this week and in all. */
@@ -56,6 +60,20 @@ function timeFor(projectId: string, sessions: Session[], clock: Clock) {
     sessions.filter((session) => session.projectId === projectId),
     clock,
   );
+}
+
+/** The project's last two and next two sessions, as lines that open each event. */
+function sessionListFor(projectId: string, sessions: Session[], now: Date, use24HourClock: boolean) {
+  const { recent, upcoming } = pickSessions(
+    sessions.filter((session) => session.projectId === projectId),
+    now,
+  );
+  const toLine = (kind: "recent" | "upcoming") => (session: Session) => ({
+    id: session.id,
+    label: describeSession(session, kind, use24HourClock),
+    href: calendarEventHref(session),
+  });
+  return { recent: recent.map(toLine("recent")), upcoming: upcoming.map(toLine("upcoming")) };
 }
 
 /** "Finished Nov 26 · 48 days · 23h · 10 tasks": a finished project at a glance. */
@@ -97,11 +115,12 @@ export async function ProjectsView({
   const wantsProject = show === "project";
   // With a project picked in the URL, load it alongside the rest. Otherwise
   // the first one in progress is shown, which needs the list first.
-  const [projects, intentions, sessions, timeZone, pickedProject] = await Promise.all([
+  const [projects, intentions, sessions, timeZone, { use24HourClock }, pickedProject] = await Promise.all([
     storedProjects(userId),
     storedIntentions(userId),
     storedProjectSessions(userId),
     storedTimezone(userId),
+    storedSettings(userId),
     wantsProject && activeId ? storedProjectDetail(userId, activeId) : null,
   ]);
   const activeProjects = projects.filter((saved) => saved.status !== "COMPLETED");
@@ -184,6 +203,7 @@ export async function ProjectsView({
           project={project}
           intentionChoices={intentionChoices}
           time={timeFor(project.id, sessions, clock)}
+          sessionList={sessionListFor(project.id, sessions, now, use24HourClock)}
           lastWorked={describeLastWorked(
             sessions.filter((session) => session.projectId === project.id),
             // Ticks are real moments; make them wall-clock like the sessions.
@@ -204,6 +224,7 @@ function ProjectPage({
   project,
   intentionChoices,
   time,
+  sessionList,
   lastWorked,
   today,
   timeZone,
@@ -211,6 +232,7 @@ function ProjectPage({
   project: ProjectDetail;
   intentionChoices: IntentionChoice[];
   time: { weekMinutes: number; totalMinutes: number };
+  sessionList: ReturnType<typeof sessionListFor>;
   /** "Last worked on 5 days ago", or null when there's been work this week. */
   lastWorked: string | null;
   /** The user's today, e.g. "2026-11-26", for the due-date countdown. */
@@ -278,7 +300,16 @@ function ProjectPage({
           {project.dueDate && ` · was due ${formatDueDate(project.dueDate)}`}
         </p>
       ) : (
-        <ProgressStrip tasksDone={tasksDone} taskCount={project.tasks.length} time={time} lastWorked={lastWorked} />
+        <ProjectSessions recent={sessionList.recent} upcoming={sessionList.upcoming}>
+          <ProgressStrip
+            tasksDone={tasksDone}
+            taskCount={project.tasks.length}
+            time={time}
+            lastWorked={lastWorked}
+            // With nothing else to say, the line still needs a name to open.
+            fallback={sessionList.upcoming.length > 0 ? "Sessions coming up" : null}
+          />
+        </ProjectSessions>
       )}
 
       {!finished && nextTask && (
@@ -314,28 +345,32 @@ function ProjectPage({
 }
 
 /**
- * "▓▓▓▓░░ 6 of 10 tasks · 4h this week · 23h total", one quiet line. A
- * project gone quiet says when it was last worked on instead of "0m this
- * week".
+ * "▓▓▓▓░░ 6 of 10 tasks · 4h this week · 23h total", one quiet line. A week
+ * with no time put in leaves "this week" out, and a project gone quiet says
+ * when it was last worked on.
  */
 function ProgressStrip({
   tasksDone,
   taskCount,
   time,
   lastWorked,
+  fallback,
 }: {
   tasksDone: number;
   taskCount: number;
   time: { weekMinutes: number; totalMinutes: number };
   lastWorked: string | null;
+  /** Shown when there's no progress to report yet. */
+  fallback: string | null;
 }) {
   const parts = [];
   if (taskCount > 0) parts.push(`${tasksDone} of ${taskCount} tasks`);
-  if (time.weekMinutes > 0 || (time.totalMinutes > 0 && !lastWorked)) {
-    parts.push(`${formatDuration(time.weekMinutes)} this week`);
-  }
+  // Only real time this week; "0m this week" read oddly next to a task
+  // ticked off this week.
+  if (time.weekMinutes > 0) parts.push(`${formatDuration(time.weekMinutes)} this week`);
   if (time.totalMinutes > 0) parts.push(`${formatDuration(time.totalMinutes)} total`);
   if (lastWorked) parts.push(lastWorked);
+  if (parts.length === 0 && fallback) parts.push(fallback);
   if (parts.length === 0) return null;
 
   return (

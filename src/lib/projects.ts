@@ -54,7 +54,9 @@ export async function listProjects(client: DbClient, userId: string) {
 
 /**
  * The timed calendar events linked to the user's projects: the sessions of
- * work that add up to a project's "time put in". All-day and untimed events
+ * work that add up to a project's "time put in" and fill its session list
+ * (the title names each one; journalEntry says where clicking it leads, as
+ * on the calendar). All-day and untimed events
  * have no length, so they're left out. Times are wall-clock, like all event
  * times (see AGENTS.md).
  */
@@ -67,11 +69,19 @@ export async function listProjectSessions(client: DbClient, userId: string) {
       startAt: { not: null },
       endAt: { not: null },
     },
-    select: { projectId: true, startAt: true, endAt: true },
+    select: {
+      id: true,
+      title: true,
+      projectId: true,
+      startAt: true,
+      endAt: true,
+      journalEntry: { select: { journalId: true } },
+    },
     orderBy: { startAt: "asc" },
   });
   // The filter above rules out the nulls; this tells TypeScript so.
   return events.map((event) => ({
+    ...event,
     projectId: event.projectId!,
     startAt: event.startAt!,
     endAt: event.endAt!,
