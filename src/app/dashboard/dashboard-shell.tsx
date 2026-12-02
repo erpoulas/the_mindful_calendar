@@ -44,12 +44,16 @@ export function DashboardShell({
     >
       <div className="flex min-h-0 flex-1 gap-6 px-6 pb-6">
         {!sidebarHidden && (
-          <div className="w-52 shrink-0 overflow-y-auto pt-4">{sidebar}</div>
+          <div data-tour="sidebar" className="w-52 shrink-0 overflow-y-auto pt-4">
+            {sidebar}
+          </div>
         )}
 
         <div className="flex min-h-0 flex-1 flex-col pt-8">{children}</div>
 
-        <div className="w-72 shrink-0 overflow-hidden pt-4">{postIts}</div>
+        <div data-tour="post-its" className="w-72 shrink-0 overflow-hidden pt-4">
+          {postIts}
+        </div>
       </div>
     </DashboardCustomizationContext.Provider>
   );

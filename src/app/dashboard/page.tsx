@@ -254,7 +254,12 @@ export default async function DashboardPage({
             to keep your own plans.
           </p>
         )}
-        <Link href={dashboardRoutes.account()} prefetch className={buttonVariants({ variant: "outline", size: "sm" })}>
+        <Link
+          href={dashboardRoutes.account()}
+          prefetch
+          data-tour="account-settings"
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
           Account settings
         </Link>
         <form action={logout}>
@@ -321,7 +326,7 @@ export default async function DashboardPage({
                     Month
                   </Link>
                 </div>
-                <Link href={dashboardRoutes.newEvent()} prefetch className={buttonVariants()}>
+                <Link href={dashboardRoutes.newEvent()} prefetch data-tour="new-event" className={buttonVariants()}>
                   New event
                 </Link>
               </div>
@@ -351,6 +356,7 @@ export default async function DashboardPage({
             {/* In month view this box is what scrolls, and the calendar's
                 scrollbar always shows (others only on hover or scroll). */}
             <div
+              data-tour="calendar"
               data-scrollbar={calendarScrollsItself ? undefined : "always"}
               className={`relative z-10 mx-4 mb-2 min-h-0 flex-1 rounded border border-border ${calendarScrollsItself ? "flex flex-col overflow-hidden" : "overflow-auto"}`}
             >

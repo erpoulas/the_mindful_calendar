@@ -2,6 +2,7 @@
 
 import { after } from "next/server";
 import { redirect } from "next/navigation";
+import { dashboardRoutes } from "@/lib/dashboard-routes";
 import { db } from "@/lib/db";
 import { deleteDemoAccounts, deleteExpiredDemoAccounts, seedDemoAccount } from "@/lib/demo";
 import { createClient } from "@/lib/supabase/server";
@@ -10,9 +11,9 @@ import { KnownTimezone } from "@/lib/user-settings-schemas";
 /**
  * The /demo page's "Start the demo" button: signs the visitor in with a
  * fresh throwaway account (a Supabase anonymous sign-in), fills it with
- * sample data and opens the calendar. Pressed again from a demo, it starts
- * over with a new account and deletes the old one. Someone signed in to a
- * real account is just sent to their calendar.
+ * sample data and opens the calendar with the guided tour. Pressed again
+ * from a demo, it starts over with a new account and deletes the old one.
+ * Someone signed in to a real account is just sent to their calendar.
  */
 export async function startDemoAction(formData: FormData) {
   // The browser's zone, so the sample week matches the visitor's clock.
@@ -43,5 +44,6 @@ export async function startDemoAction(formData: FormData) {
     }
   });
 
-  redirect("/dashboard");
+  // Straight into the guided tour.
+  redirect(dashboardRoutes.startTour());
 }

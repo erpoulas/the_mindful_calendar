@@ -20,6 +20,8 @@ function withQuery(path: string, query: Query) {
 
 export const dashboardRoutes = {
   calendar: () => "/dashboard",
+  /** The calendar with the guided tour starting (src/lib/guided-tour.ts). */
+  startTour: () => "/dashboard?tour=start",
   dopamineMenu: () => "/dashboard/dopamine-menu",
 
   newEvent: (

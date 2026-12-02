@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 import { RememberCalendarUrl } from "./calendar-location";
+import { GuidedTour } from "./guided-tour";
 import { PopupHistoryProvider } from "./popup-history";
 
 // `children` is the calendar (page.tsx) and `panel` is the open popup, if
@@ -16,6 +17,11 @@ export default function DashboardLayout({ children, panel }: LayoutProps<"/dashb
       {/* Suspense because the popup history reads the URL's search params. */}
       <Suspense fallback={null}>
         <PopupHistoryProvider>{panel}</PopupHistoryProvider>
+      </Suspense>
+      {/* Here rather than on the calendar page, so it stays put while popups
+          open and close. Suspense because it reads the URL's search params. */}
+      <Suspense fallback={null}>
+        <GuidedTour />
       </Suspense>
     </div>
   );

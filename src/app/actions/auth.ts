@@ -10,6 +10,7 @@ import {
   UpdatePasswordSchema,
 } from "@/lib/auth-schemas";
 import { isDemoUser } from "@/lib/auth";
+import { dashboardRoutes } from "@/lib/dashboard-routes";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthFormState =
@@ -47,7 +48,8 @@ export async function signup(
     return { message: error.message };
   }
 
-  redirect("/dashboard");
+  // A new account starts with the guided tour.
+  redirect(dashboardRoutes.startTour());
 }
 
 export async function login(

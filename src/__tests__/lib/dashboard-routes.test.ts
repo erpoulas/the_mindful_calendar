@@ -77,6 +77,10 @@ describe("dashboardRoutes", () => {
     expect(dashboardRoutes.affirmations()).toBe("/dashboard/affirmations");
   });
 
+  it("starts the guided tour on the calendar", () => {
+    expect(dashboardRoutes.startTour()).toBe("/dashboard?tour=start");
+  });
+
   it("opens account settings, optionally with the result of connecting Google", () => {
     expect(dashboardRoutes.account()).toBe("/dashboard/account");
     expect(dashboardRoutes.account({ google: "connected" })).toBe("/dashboard/account?google=connected");

@@ -2,6 +2,7 @@ import { disconnectGoogleCalendarAction } from "@/app/actions/google-calendar";
 import { Button, buttonVariants } from "@/components/ui/button";
 import Link from "next/link";
 import { getCurrentUserId, isDemoUser } from "@/lib/auth";
+import { dashboardRoutes } from "@/lib/dashboard-routes";
 import { storedSettings } from "@/lib/stored-reads";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
@@ -33,6 +34,7 @@ export async function AccountSettingsView({ googleOutcome }: { googleOutcome?: s
         <DemoAccountNote />
         <TimezoneForm currentTimezone={timezone ?? "UTC"} />
         <CalendarDisplayForm {...calendarDisplay} />
+        <ReplayTourSection />
       </div>
     );
   }
@@ -44,7 +46,21 @@ export async function AccountSettingsView({ googleOutcome }: { googleOutcome?: s
       <CalendarDisplayForm {...calendarDisplay} />
       <ChangeEmailForm currentEmail={data.user?.email ?? ""} />
       <ChangePasswordForm />
+      <ReplayTourSection />
     </div>
+  );
+}
+
+/** Starts the guided tour again, on the calendar (closing this popup). */
+function ReplayTourSection() {
+  return (
+    <section className="flex flex-col gap-3 rounded border p-4">
+      <h2 className="text-lg font-medium">Guided tour</h2>
+      <p className="text-sm text-muted-foreground">A quick walk around the planner.</p>
+      <Link href={dashboardRoutes.startTour()} className={buttonVariants({ variant: "outline" })}>
+        Replay the tour
+      </Link>
+    </section>
   );
 }
 

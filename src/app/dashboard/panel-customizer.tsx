@@ -75,6 +75,8 @@ export function SortablePanel({
     <div
       ref={setNodeRef}
       style={style}
+      // Where the guided tour points (src/lib/guided-tour.ts).
+      data-tour={`panel-${panelKey}`}
       {...(isCustomizing ? { ...attributes, ...listeners } : {})}
       className={[
         // Half the sidebar minus half the gap-3, so two icons fit per row.
