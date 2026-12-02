@@ -54,12 +54,11 @@ export async function seedDemoAccount(
       weekStart.getTime() + dayOffset * DAY + hour * HOUR + minute * 60 * 1000,
     );
 
-  const [health, family, creativity, learning] = await Promise.all([
-    createIntention(client, { userId, name: "Health", color: "sage" }),
-    createIntention(client, { userId, name: "Family", color: "flamingo" }),
-    createIntention(client, { userId, name: "Creativity", color: "grape" }),
-    createIntention(client, { userId, name: "Learning", color: "peacock" }),
-  ]);
+  // One at a time: their order sets event colours, so every demo looks the same.
+  const health = await createIntention(client, { userId, name: "Health", color: "sage" });
+  const family = await createIntention(client, { userId, name: "Family", color: "flamingo" });
+  const creativity = await createIntention(client, { userId, name: "Creativity", color: "grape" });
+  const learning = await createIntention(client, { userId, name: "Learning", color: "peacock" });
 
   // The rest doesn't depend on each other, so each part runs side by side
   // (one after another inside a test's transaction). Each part keeps its
