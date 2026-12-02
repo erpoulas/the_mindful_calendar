@@ -57,7 +57,8 @@ export async function addQuickListItemAction(quickListId: string, formData: Form
   const userId = await getCurrentUserId();
   await addQuickListItem(db, { userId, quickListId, text: validated.data.text });
 
-  forgetStoredAfterSave(userId, ["quickLists"]);
+  // Items on the Post-its list carry their post-it along.
+  forgetStoredAfterSave(userId, ["quickLists", "postIts"]);
 }
 
 export async function toggleQuickListItemAction(itemId: string, quickListId: string) {
@@ -75,12 +76,14 @@ export async function updateQuickListItemTextAction(itemId: string, formData: Fo
   const userId = await getCurrentUserId();
   await updateQuickListItemText(db, { userId, itemId, text: validated.data.text });
 
-  forgetStoredAfterSave(userId, ["quickLists"]);
+  // Items on the Post-its list carry their post-it along.
+  forgetStoredAfterSave(userId, ["quickLists", "postIts"]);
 }
 
 export async function deleteQuickListItemAction(itemId: string) {
   const userId = await getCurrentUserId();
   await deleteQuickListItem(db, { userId, itemId });
 
-  forgetStoredAfterSave(userId, ["quickLists"]);
+  // Items on the Post-its list carry their post-it along.
+  forgetStoredAfterSave(userId, ["quickLists", "postIts"]);
 }

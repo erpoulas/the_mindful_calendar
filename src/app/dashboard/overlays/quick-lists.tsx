@@ -85,20 +85,23 @@ export async function QuickListsView({ activeId }: { activeId?: string }) {
               className={`${pageHeadingClassName} text-[length:calc(var(--paper-text,15px)*2)]! relative top-[calc(var(--paper-line)/2-0.45em)] leading-(--paper-line) wrap-anywhere`}
             />
             {/* A small icon: deleting a list is rare, and the page is
-                narrow, so the list's name gets the room. */}
+                narrow, so the list's name gets the room. The Post-its list
+                mirrors the post-its, so it has none. */}
             <div className="flex h-(--paper-line) shrink-0 items-end gap-1">
-              <form action={deleteQuickListAction.bind(null, list.id)}>
-                <ConfirmSubmitButton
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label="Delete list"
-                  title="Delete list"
-                  className="text-destructive"
-                  confirmMessage="Delete this list and all its items? This can't be undone."
-                >
-                  <Trash2 aria-hidden />
-                </ConfirmSubmitButton>
-              </form>
+              {!list.isPostIts && (
+                <form action={deleteQuickListAction.bind(null, list.id)}>
+                  <ConfirmSubmitButton
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Delete list"
+                    title="Delete list"
+                    className="text-destructive"
+                    confirmMessage="Delete this list and all its items? This can't be undone."
+                  >
+                    <Trash2 aria-hidden />
+                  </ConfirmSubmitButton>
+                </form>
+              )}
             </div>
           </div>
 
@@ -108,7 +111,10 @@ export async function QuickListsView({ activeId }: { activeId?: string }) {
             addPlaceholder="New item"
             toggleAction={toggleQuickListItemAction}
             addAction={addQuickListItemAction}
-            promoteToPostItAction={promoteQuickListItemToPostItAction}
+            // Items on the Post-its list are post-its already.
+            promoteToPostItAction={
+              list.isPostIts ? undefined : promoteQuickListItemToPostItAction
+            }
             editTextAction={updateQuickListItemTextAction}
             deleteAction={deleteQuickListItemAction}
             startNowAction={scheduleQuickListItemNowAction}

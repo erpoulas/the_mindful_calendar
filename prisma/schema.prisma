@@ -187,6 +187,9 @@ model QuickList {
   id        String   @id @default(uuid())
   userId    String
   name      String
+  // The user's one "Post-its" list, kept in sync with their post-its (see
+  // src/lib/post-its.ts). Made with their first post-it.
+  isPostIts Boolean  @default(false)
   createdAt DateTime @default(now())
 
   items QuickListItem[]
@@ -201,8 +204,13 @@ model QuickListItem {
   done        Boolean   @default(false)
   createdAt   DateTime  @default(now())
   doneAt      DateTime?
+  // On the Post-its list: the post-it this item mirrors. It goes back to
+  // null once the post-it is dropped onto the calendar (the item is then
+  // checked off and stays).
+  postItId    String?   @unique
 
   quickList QuickList @relation(fields: [quickListId], references: [id], onDelete: Cascade)
+  postIt    PostIt?   @relation(fields: [postItId], references: [id], onDelete: SetNull)
 
   @@index([quickListId])
 }
@@ -213,6 +221,8 @@ model PostIt {
   text      String
   order     Int      @default(0)
   createdAt DateTime @default(now())
+
+  listItem QuickListItem?
 
   @@index([userId])
 }

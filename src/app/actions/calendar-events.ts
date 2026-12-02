@@ -12,7 +12,7 @@ import {
 import { getCurrentUserId } from "@/lib/auth";
 import { forgetStoredAfterSave } from "@/lib/stored-results";
 import { db } from "@/lib/db";
-import { deletePostIt } from "@/lib/post-its";
+import { checkOffScheduledPostIt } from "@/lib/post-its";
 import { getUserTimezoneWithFallback } from "@/lib/user-settings";
 import { convertWallClock } from "@/lib/wall-clock";
 
@@ -90,10 +90,12 @@ export async function createCalendarEventAction(
 
   const postItId = formData.get("postItId");
   if (typeof postItId === "string" && postItId !== "") {
-    await deletePostIt(db, { userId, postItId });
+    // The post-it is now an event: it leaves the board, and its item on
+    // the Post-its list is checked off.
+    await checkOffScheduledPostIt(db, { userId, postItId });
   }
 
-  forgetStoredAfterSave(userId, ["events","postIts"]);
+  forgetStoredAfterSave(userId, ["events", "postIts", "quickLists"]);
   redirect("/dashboard");
 }
 

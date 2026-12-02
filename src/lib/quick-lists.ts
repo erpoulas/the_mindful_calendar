@@ -1,4 +1,9 @@
 import type { DbClient } from "./db";
+import { createPostIt } from "./post-its";
+
+// The "Post-its" list (isPostIts) mirrors the user's post-its; see
+// src/lib/post-its.ts. Adding, rewording or deleting one of its items does
+// the same to the item's post-it, and the list itself can't be deleted.
 
 export async function createQuickList(
   client: DbClient,
@@ -8,9 +13,10 @@ export async function createQuickList(
 }
 
 export async function listQuickLists(client: DbClient, userId: string) {
+  // The Post-its list comes first.
   return client.quickList.findMany({
     where: { userId },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ isPostIts: "desc" }, { createdAt: "asc" }],
   });
 }
 
@@ -39,12 +45,13 @@ export async function updateQuickList(
   });
 }
 
+/** Deletes a list and its items; returns null for the Post-its list or another user's. */
 export async function deleteQuickList(
   client: DbClient,
   params: { userId: string; quickListId: string },
 ) {
   const list = await client.quickList.findFirst({
-    where: { id: params.quickListId, userId: params.userId },
+    where: { id: params.quickListId, userId: params.userId, isPostIts: false },
   });
   if (!list) return null;
 
@@ -60,6 +67,12 @@ export async function addQuickListItem(
     where: { id: params.quickListId, userId: params.userId },
   });
   if (!list) return null;
+
+  // On the Post-its list, a new item is a new post-it.
+  if (list.isPostIts) {
+    const postIt = await createPostIt(client, { userId: params.userId, text: params.text });
+    return client.quickListItem.findUnique({ where: { postItId: postIt.id } });
+  }
 
   return client.quickListItem.create({
     data: { quickListId: params.quickListId, text: params.text },
@@ -91,13 +104,16 @@ export async function updateQuickListItemText(
   });
   if (!item) return null;
 
+  if (item.postItId) {
+    await client.postIt.update({ where: { id: item.postItId }, data: { text: params.text } });
+  }
   return client.quickListItem.update({
     where: { id: item.id },
     data: { text: params.text },
   });
 }
 
-/** Removes one item; returns null if it isn't this user's. */
+/** Removes one item (and its post-it, if it has one); returns null if it isn't this user's. */
 export async function deleteQuickListItem(
   client: DbClient,
   params: { userId: string; itemId: string },
@@ -107,7 +123,9 @@ export async function deleteQuickListItem(
   });
   if (!item) return null;
 
-  return client.quickListItem.delete({ where: { id: item.id } });
+  const deleted = await client.quickListItem.delete({ where: { id: item.id } });
+  if (item.postItId) await client.postIt.delete({ where: { id: item.postItId } });
+  return deleted;
 }
 
 export async function countOpenQuickListItems(client: DbClient, userId: string) {
