@@ -336,7 +336,10 @@ export default async function DashboardPage({
               </Link>
             </div>
 
+            {/* In month view this box is what scrolls, and the calendar's
+                scrollbar always shows (others only on hover or scroll). */}
             <div
+              data-scrollbar={calendarScrollsItself ? undefined : "always"}
               className={`relative z-10 mx-4 mb-2 min-h-0 flex-1 rounded border border-border ${calendarScrollsItself ? "flex flex-col overflow-hidden" : "overflow-auto"}`}
             >
               {calendarBody}

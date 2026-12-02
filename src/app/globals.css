@@ -167,10 +167,19 @@
   /* Scrollbars that blend in with the cream, hand-drawn look: no track or
      arrow buttons, just a thin rounded thumb in a soft tint of the text
      colour, a little darker on hover. One rule for the whole app, so the
-     calendar, popups and post-its all match, in light and dark mode. */
+     calendar, popups and post-its all match, in light and dark mode.
+     The thumb stays invisible (it still takes its room, so nothing shifts)
+     until you hover over the area that scrolls or start scrolling it
+     (ScrollbarReveal marks it with data-scrolling). The calendar's own
+     scrollbar, marked data-scrollbar="always", always shows. */
   * {
-    --scrollbar-thumb: color-mix(in oklab, var(--foreground) 22%, transparent);
+    --scrollbar-thumb: transparent;
     --scrollbar-thumb-hover: color-mix(in oklab, var(--foreground) 40%, transparent);
+  }
+  *:hover,
+  [data-scrolling],
+  [data-scrollbar="always"] {
+    --scrollbar-thumb: color-mix(in oklab, var(--foreground) 22%, transparent);
   }
 
   /* Chrome, Edge and Safari. Chrome ignores these ::-webkit-scrollbar rules

@@ -113,7 +113,7 @@ export function TimeGrid({
         ))}
       </div>
 
-      <div data-calendar-scroll className="min-h-0 flex-1 overflow-auto px-2 pb-2 [scrollbar-gutter:stable]">
+      <div data-calendar-scroll data-scrollbar="always" className="min-h-0 flex-1 overflow-auto px-2 pb-2 [scrollbar-gutter:stable]">
         <div className="grid" style={columns}>
           {hourLabelColumns.map((column, index) => (
             <div key={index} className="relative" style={{ height: HOUR_HEIGHT * 24 }}>

@@ -3,6 +3,7 @@ import { Geist_Mono, League_Gothic, Beth_Ellen } from "next/font/google";
 import "@fontsource/open-sauce-sans/500.css";
 import "@fontsource/open-sauce-sans/600.css";
 import "@fontsource/open-sauce-sans/700.css";
+import { ScrollbarReveal } from "@/components/scrollbar-reveal";
 import "./globals.css";
 
 const geistMono = Geist_Mono({
@@ -32,7 +33,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistMono.variable} ${leagueGothic.variable} ${bethEllen.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">{children}</body>
+      <body className="min-h-full flex flex-col">
+        <ScrollbarReveal />
+        {children}
+      </body>
     </html>
   );
 }
