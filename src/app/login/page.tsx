@@ -47,7 +47,12 @@ export default function LoginPage() {
           Don&apos;t have an account?{" "}
           <Link href="/signup" className="underline">
             Sign up
+          </Link>{" "}
+          or{" "}
+          <Link href="/demo" className="underline">
+            try the demo
           </Link>
+          .
         </p>
       </form>
     </div>

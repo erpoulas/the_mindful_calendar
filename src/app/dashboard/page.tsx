@@ -3,7 +3,7 @@ import Image from "next/image";
 import { cookies } from "next/headers";
 import { logout } from "@/app/actions/auth";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { getCurrentUserId } from "@/lib/auth";
+import { getCurrentUserId, isDemoUser } from "@/lib/auth";
 import { getTodayAffirmation } from "@/lib/affirmations";
 import { getWeekRange } from "@/lib/calendar-week";
 import { sortPanelKeys } from "@/lib/dashboard-preferences";
@@ -64,6 +64,8 @@ export default async function DashboardPage({
     panel: panelParam,
   } = await searchParams;
   const userId = await getCurrentUserId();
+  // A /demo visitor's throwaway account (see src/lib/demo.ts).
+  const demo = await isDemoUser();
   const showPostIts = panelParam === "postits";
   const mode = modeParam === "month" ? "month" : "week";
 
@@ -130,6 +132,7 @@ export default async function DashboardPage({
   // Only nudge when connecting would actually work (the Google env vars are
   // set) and the user hasn't already closed the banner.
   const showGoogleBanner =
+    !demo &&
     googleConnection === null &&
     isGoogleCalendarConfigured() &&
     !cookieStore.has(GOOGLE_BANNER_DISMISSED_COOKIE);
@@ -242,12 +245,21 @@ export default async function DashboardPage({
       )}
       {showGoogleBanner && <GoogleConnectBanner />}
       <div className="flex shrink-0 items-center justify-end gap-2 border-b p-4 pb-3">
+        {demo && (
+          <p className="mr-auto text-sm text-muted-foreground">
+            You&apos;re trying the demo: changes are deleted after a day.{" "}
+            <Link href="/signup" className="underline">
+              Sign up
+            </Link>{" "}
+            to keep your own plans.
+          </p>
+        )}
         <Link href={dashboardRoutes.account()} prefetch className={buttonVariants({ variant: "outline", size: "sm" })}>
           Account settings
         </Link>
         <form action={logout}>
           <Button type="submit" variant="outline" size="sm">
-            Log out
+            {demo ? "Leave demo" : "Log out"}
           </Button>
         </form>
       </div>

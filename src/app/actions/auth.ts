@@ -9,6 +9,7 @@ import {
   UpdateEmailSchema,
   UpdatePasswordSchema,
 } from "@/lib/auth-schemas";
+import { isDemoUser } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export type AuthFormState =
@@ -78,6 +79,10 @@ export async function logout() {
   redirect("/login");
 }
 
+// Demo accounts are thrown away after a day, so they have no email or
+// password to change (the settings hide those forms; this guards the actions).
+const DEMO_ACCOUNT_MESSAGE = "Demo accounts can't change this. Sign up to make your own account.";
+
 export type UpdatePasswordFormState =
   | {
       errors?: { password?: string[]; confirmPassword?: string[] };
@@ -101,6 +106,7 @@ export async function updatePasswordAction(
   if (!validated.success) {
     return { errors: z.flattenError(validated.error).fieldErrors };
   }
+  if (await isDemoUser()) return { message: DEMO_ACCOUNT_MESSAGE };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ password: validated.data.password });
@@ -123,6 +129,7 @@ export async function updateEmailAction(
   if (!validated.success) {
     return { errors: z.flattenError(validated.error).fieldErrors };
   }
+  if (await isDemoUser()) return { message: DEMO_ACCOUNT_MESSAGE };
 
   const supabase = await createClient();
   const { error } = await supabase.auth.updateUser({ email: validated.data.email });

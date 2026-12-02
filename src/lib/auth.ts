@@ -27,3 +27,14 @@ export const getCurrentUserId = cache(async () => {
 
   return userId;
 });
+
+/**
+ * Whether this visitor is trying the demo: /demo signs each one in
+ * anonymously, with a throwaway account (see src/lib/demo.ts). Demo
+ * accounts can't connect Google Calendar or change an email or password.
+ */
+export const isDemoUser = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return data?.claims.is_anonymous === true;
+});

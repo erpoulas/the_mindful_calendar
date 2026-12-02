@@ -1,6 +1,7 @@
 import { disconnectGoogleCalendarAction } from "@/app/actions/google-calendar";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { getCurrentUserId } from "@/lib/auth";
+import Link from "next/link";
+import { getCurrentUserId, isDemoUser } from "@/lib/auth";
 import { storedSettings } from "@/lib/stored-reads";
 import { createClient } from "@/lib/supabase/server";
 import { db } from "@/lib/db";
@@ -17,11 +18,24 @@ export async function AccountSettingsView({ googleOutcome }: { googleOutcome?: s
   const userId = await getCurrentUserId();
   const supabase = await createClient();
 
-  const [{ timezone, ...calendarDisplay }, { data }, googleConnection] = await Promise.all([
+  const [{ timezone, ...calendarDisplay }, { data }, googleConnection, demo] = await Promise.all([
     storedSettings(userId),
     supabase.auth.getUser(),
     getGoogleConnection(db, userId),
+    isDemoUser(),
   ]);
+
+  // A demo account is thrown away after a day, so it has no Google
+  // connection, email or password to manage.
+  if (demo) {
+    return (
+      <div className="flex flex-col gap-6">
+        <DemoAccountNote />
+        <TimezoneForm currentTimezone={timezone ?? "UTC"} />
+        <CalendarDisplayForm {...calendarDisplay} />
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -31,6 +45,21 @@ export async function AccountSettingsView({ googleOutcome }: { googleOutcome?: s
       <ChangeEmailForm currentEmail={data.user?.email ?? ""} />
       <ChangePasswordForm />
     </div>
+  );
+}
+
+function DemoAccountNote() {
+  return (
+    <section className="flex flex-col gap-3 rounded border p-4">
+      <h2 className="text-lg font-medium">You&apos;re trying the demo</h2>
+      <p className="text-sm text-muted-foreground">
+        This sample account is deleted after a day. Sign up for your own account to keep your plans
+        and sync them with Google Calendar.
+      </p>
+      <Link href="/signup" className={buttonVariants()}>
+        Sign up
+      </Link>
+    </section>
   );
 }
 

@@ -50,7 +50,9 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
 
-  if (isPublicRoute && user) {
+  // A demo visitor (an anonymous sign-in, see src/lib/demo.ts) can still
+  // reach sign up and log in, to make or use a real account.
+  if (isPublicRoute && user && !user.is_anonymous) {
     return NextResponse.redirect(new URL("/dashboard", request.url));
   }
 
