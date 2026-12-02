@@ -98,6 +98,8 @@ Next.js 16 and React 19 are recent and differ from older versions. Check the ins
 - Favor OOP where it fits the existing style. Don't force classes into code that is naturally functional.
 - No unrequested cleanup. Change only what the task needs.
 - Use clear names that are easy to understand. No cryptic abbreviations.
+- **Keep on-screen text short.** Labels and helper text are a few words. Put any longer explanation in an info tip (a small ⓘ that shows the text when clicked or tapped) instead of a paragraph on screen. Build it on Base UI's `Popover`, not `Tooltip`, which never opens on touch screens. The first task that needs one adds it to `src/components/ui/` for the rest to reuse.
+- **Keep code comments short.** Comment only what the code can't say itself, usually *why*, in a line or two. Don't comment every function or restate what the code does. Leave existing long comments alone unless the task touches that code.
 
 ### Layering and TDD
 - Keep three layers separate: **data access** (`src/lib/*.ts`), **business logic** (pure helpers in `src/lib/`, called from server actions in `src/app/actions/`), and **UI** (`src/app/`, `src/components/`).
