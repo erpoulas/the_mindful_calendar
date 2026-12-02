@@ -1,6 +1,5 @@
 "use server";
 
-import { refresh } from "next/cache";
 import { AddAffirmationSchema, SetTodayAffirmationSchema } from "@/lib/affirmation-schemas";
 import {
   addAffirmation,
@@ -8,6 +7,7 @@ import {
   deleteAffirmation,
   keepAffirmationUntil,
   setTodayAffirmation,
+  updateAffirmationText,
 } from "@/lib/affirmations";
 import { getCurrentUserId } from "@/lib/auth";
 import { storedTimezone } from "@/lib/stored-reads";
@@ -31,6 +31,16 @@ export async function deleteAffirmationAction(affirmationId: string) {
   forgetStoredAfterSave(userId, ["affirmations"]);
 }
 
+export async function updateAffirmationTextAction(affirmationId: string, formData: FormData) {
+  const validated = AddAffirmationSchema.safeParse({ text: formData.get("text") });
+  if (!validated.success) return;
+
+  const userId = await getCurrentUserId();
+  await updateAffirmationText(db, { userId, affirmationId, text: validated.data.text });
+
+  forgetStoredAfterSave(userId, ["affirmations"]);
+}
+
 export async function setTodayAffirmationAction(formData: FormData) {
   const validated = SetTodayAffirmationSchema.safeParse({
     text: formData.get("text"),
@@ -50,8 +60,4 @@ export async function clearTodayAffirmationAction() {
   await clearTodayAffirmation(db, userId);
 
   forgetStoredAfterSave(userId, ["affirmations"]);
-}
-
-export async function pickAffirmationAction() {
-  refresh();
 }

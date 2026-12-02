@@ -45,6 +45,7 @@ export function Checklist<Item extends ChecklistItem>({
   startNowAction,
   scheduleProjectId,
   scheduleHref,
+  canSchedule = true,
   renderBullet,
   renderExtraActions,
   renderNote,
@@ -70,6 +71,8 @@ export function Checklist<Item extends ChecklistItem>({
   scheduleProjectId?: string;
   /** Where an item's Schedule icon goes, if not the plain New event form. */
   scheduleHref?: (item: Item) => string;
+  /** False for lines that aren't things to do (affirmations): no Schedule icon. */
+  canSchedule?: boolean;
   /** Drawn in the tick circle's place when there's no `toggleAction`. */
   renderBullet?: (item: Item) => React.ReactNode;
   /** More icons at the end of a saved item's hover icons. */
@@ -93,6 +96,7 @@ export function Checklist<Item extends ChecklistItem>({
   const canBackspaceAway = Boolean(deleteAction && editTextAction);
   const menu = look === "menu";
   const textAlign = menu ? "text-center" : "text-left";
+  const hasRowActions = Boolean(canSchedule || startNowAction || promoteToPostItAction || renderExtraActions);
 
   function startEditing(itemId: string | null, { cursorAtEnd = false } = {}) {
     cursorAtEndRef.current = cursorAtEnd;
@@ -243,14 +247,16 @@ export function Checklist<Item extends ChecklistItem>({
                   hover, so the text gets the full width; touch screens
                   (no hover) keep them beside the text. They're hidden while
                   the item is being edited, so they don't cover its text. */}
-              {editingId !== item.id && (
+              {editingId !== item.id && hasRowActions && (
                 <RowActions className="absolute top-[calc((var(--paper-line,2.25rem)-1.75rem)/2)] right-0 rounded-lg bg-white/95 px-0.5 shadow-sm [@media(hover:none)]:static [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none">
-                  <ScheduleIconLink
-                    href={
-                      scheduleHref?.(item) ??
-                      dashboardRoutes.newEvent({ title: item.text, projectId: scheduleProjectId })
-                    }
-                  />
+                  {canSchedule && (
+                    <ScheduleIconLink
+                      href={
+                        scheduleHref?.(item) ??
+                        dashboardRoutes.newEvent({ title: item.text, projectId: scheduleProjectId })
+                      }
+                    />
+                  )}
                   {startNowAction && saved && (
                     <StartNowButton itemId={item.id} startNowAction={startNowAction} />
                   )}

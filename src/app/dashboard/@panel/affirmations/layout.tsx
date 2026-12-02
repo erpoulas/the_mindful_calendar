@@ -1,11 +1,28 @@
+import type { PanelArt } from "@/components/ui/sheet";
 import { PanelSheet } from "../../panel-sheet";
 
+const AFFIRMATIONS_ART: PanelArt = {
+  // The user's pink aura photo as a rounded card, with the orchid (the
+  // sidebar icon) over its top-right corner, poking past the edge.
+  src: "/panel-art/affirmations-card.png",
+  width: 1104,
+  height: 1890,
+  // The card, below the back button and clear of the orchid's petals.
+  paperArea: { top: 15, right: 11, bottom: 4, left: 3 },
+  contentWidth: 92,
+  alignTop: true,
+  // Back sits in the card's top-left corner.
+  headerAt: { top: 6, left: 3 },
+  scale: 0.56,
+};
+
 // The popup's frame. It stays on screen while you move between its
-// screens; page.tsx (behind loading.tsx) fills it.
+// screens; page.tsx (behind loading.tsx) fills it. Everything on the card
+// is in one deep berry, which reads on every part of the pink.
 export default function AffirmationsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PanelSheet open title="Affirmations">
-      {children}
+    <PanelSheet open size="center" singleScreen title="Affirmations" backgroundImage={AFFIRMATIONS_ART}>
+      <div className="text-[#6e1f45]">{children}</div>
     </PanelSheet>
   );
 }

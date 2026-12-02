@@ -127,6 +127,12 @@ describe("Checklist", () => {
     );
   });
 
+  it("has no Schedule icon for lines that aren't things to do", () => {
+    renderChecklist({ canSchedule: false });
+
+    expect(screen.queryByRole("link", { name: "Schedule" })).toBeNull();
+  });
+
   it("turns an item's text into a box on click and shows the edit at once", async () => {
     const save = slowSave();
     renderChecklist({ editTextAction: save.action });

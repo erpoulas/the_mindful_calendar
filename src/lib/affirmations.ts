@@ -36,6 +36,19 @@ export async function deleteAffirmation(
   return affirmation;
 }
 
+/** Changes one of the user's own affirmations; null if it isn't theirs. */
+export async function updateAffirmationText(
+  client: DbClient,
+  params: { userId: string; affirmationId: string; text: string },
+) {
+  const affirmation = await client.affirmation.findFirst({
+    where: { id: params.affirmationId, userId: params.userId },
+  });
+  if (!affirmation) return null;
+
+  return client.affirmation.update({ where: { id: affirmation.id }, data: { text: params.text } });
+}
+
 export async function setTodayAffirmation(
   client: DbClient,
   params: { userId: string; text: string; keepUntil: Date | null },

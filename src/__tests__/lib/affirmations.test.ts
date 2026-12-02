@@ -9,6 +9,7 @@ import {
   keepAffirmationUntil,
   listAffirmations,
   setTodayAffirmation,
+  updateAffirmationText,
 } from "@/lib/affirmations";
 
 describe("addAffirmation", () => {
@@ -79,6 +80,39 @@ describe("deleteAffirmation", () => {
       });
 
       expect(result).toBeNull();
+    });
+  });
+});
+
+describe("updateAffirmationText", () => {
+  it("changes the affirmation's text", async () => {
+    await withRollback(async (tx) => {
+      const affirmation = await addAffirmation(tx, { userId: "test-user-1", text: "I am ok" });
+
+      await updateAffirmationText(tx, {
+        userId: "test-user-1",
+        affirmationId: affirmation.id,
+        text: "I am enough",
+      });
+
+      const result = await listAffirmations(tx, "test-user-1");
+      expect(result.map((a) => a.text)).toEqual(["I am enough"]);
+    });
+  });
+
+  it("leaves another user's affirmation alone", async () => {
+    await withRollback(async (tx) => {
+      const affirmation = await addAffirmation(tx, { userId: "test-user-2", text: "Theirs" });
+
+      const result = await updateAffirmationText(tx, {
+        userId: "test-user-1",
+        affirmationId: affirmation.id,
+        text: "Mine now",
+      });
+
+      expect(result).toBeNull();
+      const theirs = await listAffirmations(tx, "test-user-2");
+      expect(theirs.map((a) => a.text)).toEqual(["Theirs"]);
     });
   });
 });
