@@ -253,7 +253,7 @@ function EventBlock({ event }: { event: TimeGridEvent }) {
       style={style}
       {...listeners}
       {...attributes}
-      className={`absolute inset-x-0.5 touch-none overflow-hidden rounded px-1 text-[11px] leading-tight ${
+      className={`absolute inset-x-0.5 touch-manipulation select-none [-webkit-touch-callout:none] overflow-hidden rounded px-1 text-[11px] leading-tight ${
         !movable
           ? "border border-dashed border-primary/40 bg-background/80 text-foreground"
           : event.color

@@ -23,7 +23,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
   {
     target: "calendar",
     title: "Your week",
-    body: "Events take the colour of their intention. Click one to change it, or drag it to another time.",
+    body: "Events take the colour of their intention. Click one to change it, or drag it to another time (on a phone, press and hold first).",
   },
   {
     target: "new-event",

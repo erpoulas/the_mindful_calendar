@@ -204,13 +204,14 @@ function PostItCard({ id, text }: { id: string; text: string }) {
       style={style}
       {...listeners}
       {...attributes}
-      className={`relative w-28 -rotate-1 touch-none odd:rotate-1 ${
+      className={`relative w-28 -rotate-1 touch-manipulation select-none [-webkit-touch-callout:none] odd:rotate-1 ${
         isDragging ? "cursor-grabbing opacity-30" : "cursor-grab"
       }`}
     >
       <PostItImage />
       {/* A plain click edits the note; dnd-kit only starts a drag after the
-          pointer moves 8px, and it swallows the click that ends a drag. */}
+          mouse moves 8px (or a finger is held), and it swallows the click
+          that ends a drag. */}
       <p
         ref={textRef}
         onClick={() => setIsEditing(true)}

@@ -82,7 +82,7 @@ export function SortablePanel({
         // Half the sidebar minus half the gap-3, so two icons fit per row.
         isDesktopIcon ? "w-[calc(50%-0.375rem)]" : "w-full",
         isCustomizing
-          ? `touch-none ${isDragging ? "cursor-grabbing opacity-40" : "cursor-grab"}`
+          ? `touch-manipulation select-none [-webkit-touch-callout:none] ${isDragging ? "cursor-grabbing opacity-40" : "cursor-grab"}`
           : "",
       ].join(" ")}
     >
