@@ -234,7 +234,7 @@ export default async function DashboardPage({
 
 
   return (
-    <div className="flex h-full w-full min-h-0 flex-1 flex-col overflow-clip">
+    <div className="flex w-full flex-1 flex-col overflow-x-clip lg:h-full lg:min-h-0 lg:overflow-clip">
       {savedTimeZone === null && <SaveBrowserTimezone />}
       {googleConnection && (
         <GoogleCalendarSync
@@ -244,14 +244,16 @@ export default async function DashboardPage({
         />
       )}
       {showGoogleBanner && <GoogleConnectBanner />}
-      <div className="flex shrink-0 items-center justify-end gap-2 border-b p-4 pb-3">
+      <div className="flex shrink-0 items-center justify-end gap-2 border-b p-3 lg:p-4 lg:pb-3">
         {demo && (
           <p className="mr-auto text-sm text-muted-foreground">
-            You&apos;re trying the demo: changes are deleted after a day.{" "}
+            {/* Shorter on phones, where the top bar is narrow. */}
+            <span className="sm:hidden">Demo · </span>
+            <span className="hidden sm:inline">You&apos;re trying the demo: changes are deleted after a day. </span>
             <Link href="/signup" className="underline">
               Sign up
-            </Link>{" "}
-            to keep your own plans.
+            </Link>
+            <span className="hidden sm:inline"> to keep your own plans.</span>
           </p>
         )}
         <Link
@@ -291,7 +293,7 @@ export default async function DashboardPage({
           }
           postIts={<PostItColumn postIts={postIts} capped />}
         >
-          <div className="isolate relative flex min-h-0 flex-1 flex-col overflow-clip rounded">
+          <div className="isolate relative flex h-[85dvh] flex-col overflow-clip rounded lg:h-auto lg:min-h-0 lg:flex-1">
             <Image
               src="/panel-art/gradient-wash.png"
               alt=""
@@ -302,8 +304,8 @@ export default async function DashboardPage({
               className="pointer-events-none z-0 object-cover object-center opacity-70 [mask-image:radial-gradient(ellipse_at_50%_60%,black_35%,transparent_95%)]"
             />
 
-            <div className="relative z-10 flex shrink-0 items-center justify-between p-4 pb-2">
-              <h1 className="flex items-center gap-2 font-heading text-4xl tracking-wide uppercase">
+            <div className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 p-2 pb-2 lg:p-4 lg:pb-2">
+              <h1 className="flex items-center gap-2 font-heading text-3xl tracking-wide uppercase lg:text-4xl">
                 {headerLabel}
                 <Image src="/panel-art/decorative-star.png" alt="" width={20} height={20} />
                 <Image src="/panel-art/decorative-star.png" alt="" width={20} height={20} />
@@ -332,7 +334,7 @@ export default async function DashboardPage({
               </div>
             </div>
 
-            <div className="relative z-10 flex shrink-0 items-center justify-between px-4 pb-3 text-sm">
+            <div className="relative z-10 flex shrink-0 items-center justify-between px-2 pb-3 text-sm lg:px-4">
               {/* prefetch={true} renders the neighbouring week or month in the
                   background (production only), so stepping through the
                   calendar shows it at once instead of waiting on the server. */}
@@ -358,12 +360,12 @@ export default async function DashboardPage({
             <div
               data-tour="calendar"
               data-scrollbar={calendarScrollsItself ? undefined : "always"}
-              className={`relative z-10 mx-4 mb-2 min-h-0 flex-1 rounded border border-border ${calendarScrollsItself ? "flex flex-col overflow-hidden" : "overflow-auto"}`}
+              className={`relative z-10 mx-0 mb-2 min-h-0 flex-1 rounded border border-border lg:mx-4 ${calendarScrollsItself ? "flex flex-col overflow-hidden" : "overflow-auto"}`}
             >
               {calendarBody}
             </div>
 
-            <div className="relative z-10 mx-4 mb-2 shrink-0">
+            <div className="relative z-10 mx-2 mb-2 shrink-0 lg:mx-4">
               <PanelCustomizerControls hiddenPanels={hiddenPanels} />
             </div>
           </div>

@@ -75,7 +75,7 @@ export function TimeGrid({
   });
 
   const columns: CSSProperties = {
-    gridTemplateColumns: `repeat(${hourLabelColumns.length}, 3.25rem) repeat(7, minmax(0, 1fr))`,
+    gridTemplateColumns: `repeat(${hourLabelColumns.length}, var(--hour-label-width)) repeat(7, minmax(0, 1fr))`,
   };
 
   // The day headers sit above the scroll box instead of sticking inside it,
@@ -85,7 +85,7 @@ export function TimeGrid({
   // (scrollbar-gutter), so their columns line up.
   return (
     <>
-      <div className="grid shrink-0 overflow-hidden px-2 [scrollbar-gutter:stable]" style={columns}>
+      <div className="grid shrink-0 overflow-hidden px-1 [--hour-label-width:2.5rem] [scrollbar-gutter:stable] sm:px-2 sm:[--hour-label-width:3.25rem]" style={columns}>
         {hourLabelColumns.map((column, index) => (
           <div
             key={index}
@@ -113,7 +113,7 @@ export function TimeGrid({
         ))}
       </div>
 
-      <div data-calendar-scroll data-scrollbar="always" className="min-h-0 flex-1 overflow-auto px-2 pb-2 [scrollbar-gutter:stable]">
+      <div data-calendar-scroll data-scrollbar="always" className="min-h-0 flex-1 overflow-auto px-1 pb-2 [--hour-label-width:2.5rem] [scrollbar-gutter:stable] sm:px-2 sm:[--hour-label-width:3.25rem]">
         <div className="grid" style={columns}>
           {hourLabelColumns.map((column, index) => (
             <div key={index} className="relative" style={{ height: HOUR_HEIGHT * 24 }}>

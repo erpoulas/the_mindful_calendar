@@ -42,16 +42,18 @@ export function DashboardShell({
         showSidebar: () => setSidebarHidden(false),
       }}
     >
-      <div className="flex min-h-0 flex-1 gap-6 px-6 pb-6">
+      {/* Phones and tablets stack the calendar, post-its and sidebar (in
+          that order) down a scrolling page; lg+ puts them side by side. */}
+      <div className="flex flex-col gap-4 px-3 pb-4 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-6 lg:px-6 lg:pb-6">
         {!sidebarHidden && (
-          <div data-tour="sidebar" className="w-52 shrink-0 overflow-y-auto pt-4">
+          <div data-tour="sidebar" className="order-3 pt-2 lg:order-none lg:w-52 lg:shrink-0 lg:overflow-y-auto lg:pt-4">
             {sidebar}
           </div>
         )}
 
-        <div className="flex min-h-0 flex-1 flex-col pt-8">{children}</div>
+        <div className="order-1 flex flex-col pt-2 lg:order-none lg:min-h-0 lg:flex-1 lg:pt-8">{children}</div>
 
-        <div data-tour="post-its" className="w-72 shrink-0 overflow-hidden pt-4">
+        <div data-tour="post-its" className="order-2 lg:order-none lg:w-72 lg:shrink-0 lg:overflow-hidden lg:pt-4">
           {postIts}
         </div>
       </div>
