@@ -211,8 +211,8 @@ export function Sheet({
               <div
                 className={cn(
                   // Photo popups only ever scroll up and down; long text wraps instead.
-                  "absolute z-10 flex flex-col overflow-x-hidden overflow-y-auto p-6 text-popover-foreground",
-                  lined ? "px-2" : "gap-4",
+                  "absolute z-10 flex flex-col overflow-x-hidden overflow-y-auto text-popover-foreground",
+                  lined ? "px-2" : "gap-4 p-4 sm:p-6",
                 )}
                 style={{
                   top: `${backgroundImage.paperArea.top}%`,
@@ -226,10 +226,11 @@ export function Sheet({
                 <div
                   className={cn(
                     "flex w-full min-w-0 flex-1 flex-col",
-                    lined ? "" : "mx-auto",
+                    // Phones use the paper's full width; bigger screens keep a margin.
+                    lined ? "" : "mx-auto sm:max-w-(--content-width)",
                     !lined && !backgroundImage.alignTop && "justify-center",
                   )}
-                  style={lined ? undefined : { maxWidth: `${backgroundImage.contentWidth ?? 75}%` }}
+                  style={lined ? undefined : { ["--content-width" as string]: `${backgroundImage.contentWidth ?? 75}%` }}
                 >
                   <Drawer.Content className="flex flex-col gap-4">{children}</Drawer.Content>
                 </div>

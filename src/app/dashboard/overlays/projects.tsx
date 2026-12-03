@@ -245,7 +245,7 @@ function ProjectPage({
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3 sm:flex-nowrap">
         <EditableName
           id={project.id}
           name={project.title}
@@ -374,7 +374,7 @@ function ProgressStrip({
   if (parts.length === 0) return null;
 
   return (
-    <div className="flex items-center gap-3 text-sm text-muted-foreground">
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
       {taskCount > 0 && (
         <div
           role="progressbar"
