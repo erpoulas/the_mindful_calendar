@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { Button } from "@/components/ui/button";
 import {
   placeTourCard,
+  tourScrollAmount,
   TOUR_PARAM,
   TOUR_START_VALUE,
   TOUR_STEPS,
@@ -72,6 +73,19 @@ function TourStepCard({ stepIndex, onGoTo }: { stepIndex: number; onGoTo: (index
       }
     }
     measure();
+    // Phones stack the page, so bring the step's element into view; the
+    // scroll then re-measures. A laptop's page doesn't scroll, so it stays put.
+    const element = step.target ? document.querySelector(`[data-tour="${step.target}"]`) : null;
+    const card = cardRef.current;
+    const rect = element?.getBoundingClientRect();
+    if (rect && rect.width > 0 && rect.height > 0 && card) {
+      const scrollBy = tourScrollAmount(
+        pad(toBox(rect)),
+        { width: card.offsetWidth, height: card.offsetHeight },
+        { width: window.innerWidth, height: window.innerHeight },
+      );
+      if (scrollBy !== 0) window.scrollBy({ top: scrollBy, behavior: "smooth" });
+    }
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
     return () => {

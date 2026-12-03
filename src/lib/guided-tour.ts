@@ -84,6 +84,22 @@ export function placeTourCard(target: Box | null, card: Size, viewport: Size): {
   return centred;
 }
 
+/**
+ * How far to scroll the page so the element shows with room for the card
+ * (on phones the page scrolls). 0 when it already does; otherwise it brings
+ * the element to the top of the screen.
+ */
+export function tourScrollAmount(target: Box, card: Size, viewport: Size): number {
+  const bottom = target.top + target.height;
+  const showing = target.top >= MARGIN && bottom <= viewport.height - MARGIN;
+  const cardFits =
+    bottom + GAP + card.height + MARGIN <= viewport.height ||
+    target.top - GAP - card.height >= MARGIN ||
+    target.left + target.width + GAP + card.width + MARGIN <= viewport.width ||
+    target.left - GAP - card.width >= MARGIN;
+  return showing && cardFits ? 0 : target.top - MARGIN;
+}
+
 /** The query string that starts the tour on the calendar page. */
 export const TOUR_PARAM = "tour";
 export const TOUR_START_VALUE = "start";
