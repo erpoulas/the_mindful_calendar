@@ -148,7 +148,7 @@ Sections follow the build order in [project-summary.md](./project-summary.md).
 
 ## Going live
 - [x] Deploy to Vercel: generate the Prisma client on install, set env vars on Vercel, add production URLs to Supabase and Google OAuth redirects (done: 2fd87a4; env vars and redirect URLs set up on Vercel, Supabase and Google by the owner)
-- [ ] Check how the app looks and works on iPhones and other small screens: the week and month calendar, every popup and slide-over, post-its and drag-and-drop on touch, the sidebar, and sign-in pages. Test in browser dev tools' phone sizes (e.g. iPhone SE 375px, iPhone 15 393px) and on a real iPhone in Safari, list what breaks (overflow, tiny tap targets, cut-off popups, hover-only controls), then fix (requested 2026-11-26)
+- [ ] Check how the app looks and works on iPhones and other small screens: the week and month calendar, every popup and slide-over, post-its and drag-and-drop on touch, the sidebar, and sign-in pages. Test in browser dev tools' phone sizes (e.g. iPhone SE 375px, iPhone 15 393px) and on a real iPhone in Safari, list what breaks (overflow, tiny tap targets, cut-off popups, hover-only controls), then fix (requested 2026-11-26; all screen sizes, phones first, requested again 2026-12-02) (claimed: agent-3, 2026-12-02)
 - [x] Browser tab: replace the create-next-app leftovers, the "Create Next App" title and the Vercel-logo favicon, with "The Mindful Planner" and the pink orchid (the affirmation panel art) as the tab icon (requested 2026-12-02) (done: 180e1e8)
 
 ## Docs
