@@ -5,12 +5,17 @@ import { Check, Shuffle, X } from "lucide-react";
 import { clearTodayAffirmationAction, setTodayAffirmationAction } from "@/app/actions/affirmations";
 import { KEEP_AFFIRMATION_FOR, KEEP_AFFIRMATION_LABELS } from "@/lib/affirmation-schemas";
 import { pickAnother } from "./dopamine-menu-list";
+import { AFFIRMATION_GLASS_CLASS, AFFIRMATION_LABEL_CLASS } from "./affirmation-styles";
 
 type Affirmation = { id: string; text: string };
 
 // In the card's own colour rather than the usual grey icons, which look
 // muddy on the pink.
-const quietIconClass = "inline-flex rounded-full p-1.5 opacity-70 hover:bg-white/40 hover:opacity-100";
+const quietIconClass = "inline-flex rounded-full p-1.5 opacity-70 transition hover:bg-white/50 hover:opacity-100";
+
+// The glass card the affirmation sits on, the same while reading and editing.
+const heroClass = `${AFFIRMATION_GLASS_CLASS} flex flex-col items-center gap-2 px-5 pt-5 pb-3 text-center`;
+const affirmationTextClass = "text-center font-handwritten text-4xl leading-[1.35]";
 
 /**
  * Today's affirmation, big, at the top of the Affirmations card. Click it to
@@ -47,7 +52,8 @@ export function AffirmationOfTheDay({
 
   if (editing) {
     return (
-      <form action={save} className="flex flex-col items-center gap-3">
+      <form action={save} className={`${heroClass} gap-4`}>
+        <span className={AFFIRMATION_LABEL_CLASS}>Today</span>
         <textarea
           name="text"
           aria-label="Today's affirmation"
@@ -67,14 +73,14 @@ export function AffirmationOfTheDay({
               setEditing(false);
             }
           }}
-          className="field-sizing-content w-full resize-none rounded-xl bg-white/50 px-3 py-2 text-center font-handwritten text-3xl leading-snug outline-none placeholder:text-current/40 focus-visible:ring-2 focus-visible:ring-current/30"
+          className={`field-sizing-content w-full resize-none rounded-2xl bg-white/55 px-3 py-3 outline-none placeholder:text-current/40 focus-visible:ring-2 focus-visible:ring-current/30 ${affirmationTextClass}`}
         />
-        <fieldset className="flex flex-wrap justify-center gap-1 text-xs">
+        <fieldset className="flex flex-wrap justify-center gap-1.5 text-xs font-medium">
           <legend className="sr-only">Keep it</legend>
           {KEEP_AFFIRMATION_FOR.map((choice) => (
             <label
               key={choice}
-              className="cursor-pointer rounded-full border border-current/40 px-2.5 py-0.5 hover:bg-current/10 has-checked:bg-current/15 has-focus-visible:ring-2 has-focus-visible:ring-current/30"
+              className="cursor-pointer rounded-full bg-white/45 px-3 py-1 ring-1 ring-white/80 transition hover:bg-white/75 has-checked:bg-[#6e1f45] has-checked:text-white has-checked:ring-[#6e1f45] has-focus-visible:ring-2 has-focus-visible:ring-current/40"
             >
               <input
                 type="radio"
@@ -87,10 +93,7 @@ export function AffirmationOfTheDay({
             </label>
           ))}
         </fieldset>
-        <div className="flex gap-1">
-          <button type="submit" aria-label="Save" title="Save" className={quietIconClass}>
-            <Check className="size-4" aria-hidden />
-          </button>
+        <div className="flex gap-2">
           <button
             type="button"
             onClick={() => setEditing(false)}
@@ -100,45 +103,59 @@ export function AffirmationOfTheDay({
           >
             <X className="size-4" aria-hidden />
           </button>
+          <button
+            type="submit"
+            aria-label="Save"
+            title="Save"
+            className="inline-flex rounded-full bg-[#6e1f45] p-1.5 text-white shadow-sm transition hover:bg-[#8a2a58]"
+          >
+            <Check className="size-4" aria-hidden />
+          </button>
         </div>
       </form>
     );
   }
 
   return (
-    <section className="flex flex-col items-center gap-1 text-center">
+    <section aria-labelledby="todays-affirmation" className={heroClass}>
+      <h3 id="todays-affirmation" className={AFFIRMATION_LABEL_CLASS}>
+        Today
+      </h3>
       <button
         type="button"
         onClick={() => setEditing(true)}
         aria-label="Edit today's affirmation"
         title="Click to rewrite it"
-        className="w-full cursor-text rounded-xl px-2 py-1 font-handwritten text-3xl leading-snug wrap-anywhere hover:bg-white/30"
+        className={`w-full cursor-text rounded-2xl px-3 py-3 wrap-anywhere transition hover:bg-white/35 ${affirmationTextClass} ${shownText ? "" : "opacity-55"}`}
       >
         {shownText ?? "Write one for today"}
       </button>
-      {keptUntilLabel ? (
-        <div className="flex items-center gap-1 text-xs opacity-80">
-          <span>{keptUntilLabel}</span>
-          <span aria-hidden>·</span>
-          <form action={clearTodayAffirmationAction}>
-            <button type="submit" className="underline-offset-2 hover:underline">
-              back to random
+      {/* Always this tall, so shuffling or keeping one doesn't make the card jump. */}
+      <div className="flex min-h-7 items-center justify-center">
+        {keptUntilLabel ? (
+          <div className="flex items-center gap-1.5 text-xs font-medium opacity-80">
+            <span>{keptUntilLabel}</span>
+            <span aria-hidden>·</span>
+            <form action={clearTodayAffirmationAction}>
+              <button type="submit" className="underline-offset-2 hover:underline">
+                back to random
+              </button>
+            </form>
+          </div>
+        ) : (
+          canShuffle && (
+            <button
+              type="button"
+              onClick={shuffle}
+              aria-label="Show a different one"
+              title="Show a different one"
+              className={quietIconClass}
+            >
+              <Shuffle className="size-4" aria-hidden />
             </button>
-          </form>
-        </div>
-      ) : (
-        canShuffle && (
-          <button
-            type="button"
-            onClick={shuffle}
-            aria-label="Show a different one"
-            title="Show a different one"
-            className={quietIconClass}
-          >
-            <Shuffle className="size-4" aria-hidden />
-          </button>
-        )
-      )}
+          )
+        )}
+      </div>
     </section>
   );
 }

@@ -1,5 +1,6 @@
 import type { PanelArt } from "@/components/ui/sheet";
 import { PanelSheet } from "../../panel-sheet";
+import { AFFIRMATION_INK_CLASS } from "../../overlays/affirmation-styles";
 
 const AFFIRMATIONS_ART: PanelArt = {
   // The user's pink aura photo as a rounded card, with the orchid (the
@@ -22,7 +23,7 @@ const AFFIRMATIONS_ART: PanelArt = {
 export default function AffirmationsLayout({ children }: { children: React.ReactNode }) {
   return (
     <PanelSheet open size="center" singleScreen title="Affirmations" backgroundImage={AFFIRMATIONS_ART}>
-      <div className="text-[#6e1f45]">{children}</div>
+      <div className={AFFIRMATION_INK_CLASS}>{children}</div>
     </PanelSheet>
   );
 }

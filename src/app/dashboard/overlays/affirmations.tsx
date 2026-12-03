@@ -5,6 +5,7 @@ import {
 } from "@/app/actions/affirmations";
 import { AffirmationOfTheDay } from "./affirmation-of-the-day";
 import { AffirmationsList } from "./affirmations-list";
+import { AFFIRMATION_GLASS_CLASS, AFFIRMATION_LABEL_CLASS } from "./affirmation-styles";
 import { getCurrentUserId } from "@/lib/auth";
 import { storedAffirmations, storedTimezone } from "@/lib/stored-reads";
 import { db } from "@/lib/db";
@@ -23,7 +24,8 @@ export async function AffirmationsView() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h2 className="text-center font-handwritten text-3xl">Affirmations</h2>
+      {/* Left-aligned, so it sits beside the orchid instead of under its petals. */}
+      <h2 className="pl-1 font-handwritten text-4xl">Affirmations</h2>
 
       <AffirmationOfTheDay
         // A fresh one after a save, so it shows the new text, not the old shuffle.
@@ -33,9 +35,8 @@ export async function AffirmationsView() {
         list={list}
       />
 
-      {/* A frosted panel, so the list reads on the brightest part of the pink. */}
-      <section aria-labelledby="affirmations-list" className="rounded-2xl bg-white/45 px-4 py-3 backdrop-blur-sm">
-        <h3 id="affirmations-list" className="text-center font-handwritten text-xl">
+      <section aria-labelledby="affirmations-list" className={`${AFFIRMATION_GLASS_CLASS} px-5 pt-4 pb-3`}>
+        <h3 id="affirmations-list" className={`text-center ${AFFIRMATION_LABEL_CLASS}`}>
           Your list
         </h3>
         <AffirmationsList
