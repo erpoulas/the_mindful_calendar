@@ -100,7 +100,7 @@ Sections follow the build order in [project-summary.md](./project-summary.md).
 - [x] Today's affirmation card on the calendar page (`AffirmationPanel` in `src/app/dashboard/panels.tsx`, the "Today" card in the sidebar) is a reminder, so make it more prominent: bigger, more noticeable and distinct from the other sidebar cards, and styled to match the Affirmations popup's look (pink aura, orchid, handwritten font). Today it's a small plain box the same as the others (requested 2026-12-02) (done: 7151aec)
 - [x] Affirmations popup: a second design pass, since the restyle (bd14055) still looks off. Tidy the card's layout, spacing and type so it feels polished and consistent with the other popups (requested 2026-12-03) (done: e348b8a)
 - [x] Affirmations popup: the line under a kept affirmation ("Until Dec 3 · back to random") is confusing. Call it a pin instead: a pin icon with "Pinned for today" / "Pinned through Dec 10" / "Pinned", and an "Unpin" button that goes back to a random pick from the list (requested 2026-12-03) (done: c6d7edd)
-- [ ] Sidebar panels' default order: Today's affirmation, then the icon panels (Projects, Quick list, Journal, Dopamine menu), then Time by intention, then Weekly review. A saved custom order still wins (requested 2026-12-03) (claimed: agent-1, 2026-12-03)
+- [x] Sidebar panels' default order: Today's affirmation, then the icon panels (Projects, Quick list, Journal, Dopamine menu), then Time by intention, then Weekly review. A saved custom order still wins (requested 2026-12-03) (done: 5305b1c)
 
 ## Bugs
 - [x] "Today" markers use UTC instead of the user's time zone, so they land on the wrong day/hour in the evening (done: 114dea8)
