@@ -23,6 +23,10 @@ const POPUP_CLASSES = {
 // photo". No border either: the photo's own edge (with its baked-in drop
 // shadow) is the panel's visual boundary, so an extra border line would just
 // cut across it.
+// Base UI's drawer can't find the scroll box from a touch that starts on an
+// SVG, so it blocks that swipe; icons pass touches to their button instead.
+const ICONS_IGNORE_TOUCH = "[&_svg]:pointer-events-none";
+
 const IMAGE_POPUP_CLASSES = {
   // Centred top to bottom: on a narrow phone the photo can be shorter than the screen.
   side: "self-center transition-transform duration-300 data-ending-style:translate-x-full data-starting-style:translate-x-full",
@@ -229,7 +233,7 @@ export function Sheet({
             <Drawer.Popup
               // No outline when focus falls back to the popup (e.g. after an
               // edit box closes), like the plain popup below.
-              className={cn("isolate relative outline-none", IMAGE_POPUP_CLASSES[size])}
+              className={cn("isolate relative outline-none", ICONS_IGNORE_TOUCH, IMAGE_POPUP_CLASSES[size])}
               style={artSizeStyle(backgroundImage, size)}
             >
               {stretches(backgroundImage, size) ? (
@@ -294,6 +298,7 @@ export function Sheet({
             <Drawer.Popup
               className={cn(
                 "isolate relative flex flex-col gap-4 overflow-y-auto border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none",
+                ICONS_IGNORE_TOUCH,
                 POPUP_CLASSES[size],
               )}
             >
