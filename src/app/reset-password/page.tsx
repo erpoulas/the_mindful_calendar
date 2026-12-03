@@ -18,7 +18,7 @@ export default function ResetPasswordPage() {
   }, [state, router]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center">
+    <div className="flex min-h-screen items-center justify-center p-6">
       <form action={action} className="flex w-full max-w-sm flex-col gap-4">
         <h1 className="text-2xl font-semibold">Set a new password</h1>
 

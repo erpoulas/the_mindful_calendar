@@ -11,7 +11,7 @@ export default function ForgotPasswordPage() {
   const [state, action, pending] = useActionState(requestPasswordResetAction, undefined);
 
   return (
-    <div className="flex min-h-screen items-center justify-center">
+    <div className="flex min-h-screen items-center justify-center p-6">
       <form action={action} className="flex w-full max-w-sm flex-col gap-4">
         <h1 className="text-2xl font-semibold">Reset your password</h1>
         <p className="text-sm text-zinc-600">
