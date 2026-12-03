@@ -4,6 +4,10 @@ import type { getWeeklyIntentionBreakdown, getWeeklyReviewStats } from "@/lib/da
 import { togglePanelVisibilityAction } from "@/app/actions/dashboard";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
 import { findIntentionColor } from "@/lib/intention-colors";
+import {
+  AFFIRMATION_INK_CLASS,
+  AFFIRMATION_LABEL_CLASS,
+} from "./overlays/affirmation-styles";
 
 type IntentionBreakdown = Awaited<ReturnType<typeof getWeeklyIntentionBreakdown>>;
 type WeeklyReviewStats = Awaited<ReturnType<typeof getWeeklyReviewStats>>;
@@ -37,14 +41,15 @@ function PanelShell({
   children,
 }: {
   panelKey: string;
-  variant?: "card" | "desktopIcon";
+  /** "ownCard": the panel draws its own card, like today's affirmation. */
+  variant?: "card" | "desktopIcon" | "ownCard";
   children: React.ReactNode;
 }) {
   return (
     <div className={variant === "card" ? "relative rounded border p-3" : "relative"}>
       <form
         action={togglePanelVisibilityAction.bind(null, panelKey)}
-        className="absolute top-2 right-2 hidden group-data-[customizing=true]:block"
+        className="absolute top-2 right-2 z-20 hidden group-data-[customizing=true]:block"
       >
         <button
           type="submit"
@@ -59,21 +64,47 @@ function PanelShell({
   );
 }
 
+// Today's affirmation is a reminder, so it stands out from the other cards:
+// the Affirmations popup's pink aura and berry handwriting, with its orchid
+// tucked over the corner.
 export function AffirmationPanel({
   affirmation,
 }: {
   affirmation: { text: string; isOverride: boolean } | null;
 }) {
   return (
-    <PanelShell panelKey="affirmation">
-      <Link href={dashboardRoutes.affirmations()} prefetch className="block">
-        <div className="flex items-center gap-2">
-          <PanelIcon src="/panel-art/positive-affirmations.png" width={736} height={685} />
-          <div className="text-sm font-medium">Today</div>
+    <PanelShell panelKey="affirmation" variant="ownCard">
+      <Link
+        href={dashboardRoutes.affirmations()}
+        prefetch
+        className={`group/affirmation relative mt-2 block ${AFFIRMATION_INK_CLASS}`}
+      >
+        <div className="relative overflow-hidden rounded-2xl shadow-[0_10px_24px_-12px_rgb(110_31_69/0.45)] ring-1 ring-white/70 transition group-hover/affirmation:shadow-[0_14px_28px_-12px_rgb(110_31_69/0.55)]">
+          <Image
+            src="/panel-art/affirmation-aura.jpg"
+            alt=""
+            fill
+            sizes="20rem"
+            className="object-cover"
+          />
+          <div className="relative flex min-h-36 flex-col justify-center gap-2 px-4 pt-5 pb-6">
+            <div className={`pr-12 ${AFFIRMATION_LABEL_CLASS}`}>Today</div>
+            <p
+              className={`font-handwritten leading-[1.35] wrap-anywhere ${
+                affirmation ? "text-2xl" : "text-xl opacity-70"
+              }`}
+            >
+              {affirmation ? affirmation.text : "Write one for today"}
+            </p>
+          </div>
         </div>
-        <p className="mt-1 text-sm italic">
-          {affirmation ? `"${affirmation.text}"` : "Add an affirmation to see one here."}
-        </p>
+        <Image
+          src="/panel-art/positive-affirmations.png"
+          alt=""
+          width={736}
+          height={685}
+          className="pointer-events-none absolute -top-5 -right-2 w-16 rotate-12 drop-shadow-md transition-transform group-hover/affirmation:rotate-3"
+        />
       </Link>
     </PanelShell>
   );
