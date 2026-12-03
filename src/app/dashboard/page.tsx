@@ -222,11 +222,11 @@ export default async function DashboardPage({
 
   const panelComponents: Record<string, React.ReactNode> = {
     affirmation: <AffirmationPanel affirmation={affirmation} />,
-    breakdown: <IntentionBreakdownPanel breakdown={reviewStats.intentionBreakdown} />,
     projects: <ProjectsPanel />,
     quicklist: <QuickListPanel />,
     journal: <JournalPanel />,
     dopamine: <DopaminePanel />,
+    breakdown: <IntentionBreakdownPanel breakdown={reviewStats.intentionBreakdown} />,
     review: <WeeklyReviewPanel stats={reviewStats} />,
   };
   const orderedPanelKeys = sortPanelKeys(Object.keys(panelComponents), panelOrder);
