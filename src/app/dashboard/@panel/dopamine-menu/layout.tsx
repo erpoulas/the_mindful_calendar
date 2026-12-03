@@ -8,12 +8,14 @@ const DOPAMINE_MENU_ART: PanelArt = {
   width: 1000,
   height: 1500,
   // Inside the frame, between the top and bottom drawings.
-  paperArea: { top: 28, right: 15, bottom: 27, left: 15 },
+  paperArea: { top: 28, right: 15, bottom: 29, left: 15 },
   contentWidth: 100,
   alignTop: true,
   // Back sits in the cream corner outside the frame, top left.
   headerAt: { top: 3, left: 5 },
   scale: 0.62,
+  // Only wavy frame between the drawings, so it can stretch on phones.
+  stretchRows: { top: 30, bottom: 30 },
 };
 
 // The popup's frame. It stays on screen while you move between its

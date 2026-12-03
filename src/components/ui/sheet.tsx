@@ -1,6 +1,6 @@
 "use client";
 
-import Image from "next/image";
+import Image, { getImageProps } from "next/image";
 import { Drawer } from "@base-ui/react/drawer";
 import { cn } from "@/lib/utils";
 
@@ -89,7 +89,53 @@ export type PanelArt = {
    * drawings). Without it the header tops the writing area.
    */
   headerAt?: { top: number; left: number };
+  /**
+   * Center popups: a band of plain frame (% in from the top and bottom) that
+   * stretches on phones so the card fills the screen's height. Keep
+   * `paperArea` and `headerAt` outside it.
+   */
+  stretchRows?: { top: number; bottom: number };
 };
+
+// Rows outside a stretching band keep their size, so measure them in the
+// photo's own height (--art-h), not the popup's.
+function rowOffset(art: PanelArt, size: "side" | "center", percent: number) {
+  return stretches(art, size) ? `calc(var(--art-h) * ${percent / 100})` : `${percent}%`;
+}
+
+function stretches(art: PanelArt, size: "side" | "center") {
+  return size === "center" && Boolean(art.stretchRows);
+}
+
+// A CSS border image, so only the middle band stretches.
+function StretchingArt({ art }: { art: PanelArt }) {
+  const rows = art.stretchRows!;
+  const { props } = getImageProps({ src: art.src, alt: "", width: art.width, height: art.height });
+  return (
+    <div
+      data-stretching-art
+      aria-hidden
+      className="pointer-events-none h-(--art-h) w-(--art-w) max-sm:h-(--art-tall-h)"
+      style={{
+        borderStyle: "solid",
+        borderWidth: 0,
+        borderImageSource: `url("${props.src}")`,
+        borderImageSlice: `${rows.top}% 0 ${rows.bottom}% 0 fill`,
+        borderImageWidth: `calc(var(--art-h) * ${rows.top / 100}) 0 calc(var(--art-h) * ${rows.bottom / 100}) 0`,
+        borderImageRepeat: "stretch",
+      }}
+    />
+  );
+}
+
+// --art-tall-h is a stretching photo's phone height: the screen's, never less than its own.
+function artSizeStyle(art: PanelArt, size: "side" | "center"): React.CSSProperties {
+  return {
+    ["--art-w" as string]: imageWidth(art, size),
+    ["--art-h" as string]: `calc(var(--art-w) * ${art.height / art.width})`,
+    ["--art-tall-h" as string]: "max(var(--art-h), calc(100dvh - 2rem))",
+  };
+}
 
 /** Body text is this share of a ruled line's height (18px on a 48px line). */
 const PAPER_TEXT_PER_LINE = 0.375;
@@ -184,24 +230,32 @@ export function Sheet({
               // No outline when focus falls back to the popup (e.g. after an
               // edit box closes), like the plain popup below.
               className={cn("isolate relative outline-none", IMAGE_POPUP_CLASSES[size])}
+              style={artSizeStyle(backgroundImage, size)}
             >
-              <Image
-                src={backgroundImage.src}
-                alt=""
-                width={backgroundImage.width}
-                height={backgroundImage.height}
-                aria-hidden
-                // The art is the popup's shape, so load it the moment the
-                // popup opens instead of lazily, or it pops in afterwards.
-                loading="eager"
-                fetchPriority="high"
-                className={cn("pointer-events-none", IMAGE_CLASSES[size])}
-                style={{ width: imageWidth(backgroundImage, size) }}
-              />
+              {stretches(backgroundImage, size) ? (
+                <StretchingArt art={backgroundImage} />
+              ) : (
+                <Image
+                  src={backgroundImage.src}
+                  alt=""
+                  width={backgroundImage.width}
+                  height={backgroundImage.height}
+                  aria-hidden
+                  // The art is the popup's shape, so load it the moment the
+                  // popup opens instead of lazily, or it pops in afterwards.
+                  loading="eager"
+                  fetchPriority="high"
+                  className={cn("pointer-events-none", IMAGE_CLASSES[size])}
+                  style={{ width: imageWidth(backgroundImage, size) }}
+                />
+              )}
               {backgroundImage.headerAt && (
                 <div
                   className="absolute z-20"
-                  style={{ top: `${backgroundImage.headerAt.top}%`, left: `${backgroundImage.headerAt.left}%` }}
+                  style={{
+                    top: rowOffset(backgroundImage, size, backgroundImage.headerAt.top),
+                    left: `${backgroundImage.headerAt.left}%`,
+                  }}
                 >
                   {titleRow}
                 </div>
@@ -215,9 +269,9 @@ export function Sheet({
                   lined ? "px-2" : "gap-4 p-4 sm:p-6",
                 )}
                 style={{
-                  top: `${backgroundImage.paperArea.top}%`,
+                  top: rowOffset(backgroundImage, size, backgroundImage.paperArea.top),
                   right: `${backgroundImage.paperArea.right}%`,
-                  bottom: `${backgroundImage.paperArea.bottom}%`,
+                  bottom: rowOffset(backgroundImage, size, backgroundImage.paperArea.bottom),
                   left: `${backgroundImage.paperArea.left}%`,
                   ...paperLineStyle(backgroundImage),
                 }}
