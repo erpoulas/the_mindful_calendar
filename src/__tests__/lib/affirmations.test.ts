@@ -8,6 +8,7 @@ import {
   getTodayAffirmation,
   keepAffirmationUntil,
   listAffirmations,
+  pinnedAffirmationLabel,
   setTodayAffirmation,
   updateAffirmationText,
 } from "@/lib/affirmations";
@@ -268,5 +269,25 @@ describe("keepAffirmationUntil", () => {
 
   it("has no end date for 'forever'", () => {
     expect(keepAffirmationUntil("forever", "America/New_York", now)).toBeNull();
+  });
+});
+
+describe("pinnedAffirmationLabel", () => {
+  const now = new Date("2026-11-19T03:00:00Z"); // 10pm Nov 18 in New York
+
+  it("says 'for today' when the pin ends today in the user's time zone", () => {
+    expect(
+      pinnedAffirmationLabel(new Date("2026-11-18T00:00:00Z"), "America/New_York", now),
+    ).toBe("Pinned for today");
+  });
+
+  it("names the last day of a longer pin", () => {
+    expect(
+      pinnedAffirmationLabel(new Date("2026-11-24T00:00:00Z"), "America/New_York", now),
+    ).toBe("Pinned through Nov 24");
+  });
+
+  it("is just 'Pinned' with no end date", () => {
+    expect(pinnedAffirmationLabel(null, "America/New_York", now)).toBe("Pinned");
   });
 });

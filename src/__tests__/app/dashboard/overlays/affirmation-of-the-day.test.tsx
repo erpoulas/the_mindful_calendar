@@ -16,7 +16,7 @@ const LIST = [
 
 describe("AffirmationOfTheDay", () => {
   it("opens an editor with the current text when clicked, kept just for today", () => {
-    render(<AffirmationOfTheDay text="I am enough" keptUntilLabel={null} list={LIST} />);
+    render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={LIST} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Edit today's affirmation" }));
 
@@ -28,7 +28,7 @@ describe("AffirmationOfTheDay", () => {
   });
 
   it("saves the edited text with how long to keep it, then closes the editor", async () => {
-    render(<AffirmationOfTheDay text="I am enough" keptUntilLabel={null} list={LIST} />);
+    render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={LIST} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit today's affirmation" }));
 
     fireEvent.change(screen.getByRole("textbox", { name: "Today's affirmation" }), {
@@ -46,7 +46,7 @@ describe("AffirmationOfTheDay", () => {
 
   it("Escape closes the editor without saving", () => {
     vi.mocked(setTodayAffirmationAction).mockClear();
-    render(<AffirmationOfTheDay text="I am enough" keptUntilLabel={null} list={LIST} />);
+    render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={LIST} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit today's affirmation" }));
 
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
@@ -55,16 +55,16 @@ describe("AffirmationOfTheDay", () => {
     expect(setTodayAffirmationAction).not.toHaveBeenCalled();
   });
 
-  it("shows how long a kept affirmation lasts, with a way back to random picks", () => {
-    render(<AffirmationOfTheDay text="I am enough" keptUntilLabel="Until Dec 3" list={LIST} />);
+  it("shows how long a pinned affirmation lasts, with a way to unpin it", () => {
+    render(<AffirmationOfTheDay text="I am enough" pinnedLabel="Pinned through Dec 3" list={LIST} />);
 
-    expect(screen.getByText("Until Dec 3")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "back to random" })).toBeTruthy();
+    expect(screen.getByText("Pinned through Dec 3")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Unpin" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Show a different one" })).toBeNull();
   });
 
   it("shuffles to a different one from the list on the spot", () => {
-    render(<AffirmationOfTheDay text="I am enough" keptUntilLabel={null} list={LIST} />);
+    render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={LIST} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Show a different one" }));
 
@@ -72,7 +72,7 @@ describe("AffirmationOfTheDay", () => {
   });
 
   it("has nothing to shuffle to with a one-item list", () => {
-    render(<AffirmationOfTheDay text="I am enough" keptUntilLabel={null} list={[LIST[0]]} />);
+    render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={[LIST[0]]} />);
 
     expect(screen.queryByRole("button", { name: "Show a different one" })).toBeNull();
   });

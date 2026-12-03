@@ -73,6 +73,15 @@ function todayIn(timeZone: string, now: Date) {
   );
 }
 
+/** How long a kept affirmation stays, e.g. "Pinned through Nov 24". keepUntil is its last day. */
+export function pinnedAffirmationLabel(keepUntil: Date | null, timeZone: string, now = new Date()) {
+  if (!keepUntil) return "Pinned";
+  if (keepUntil.getTime() === todayIn(timeZone, now).getTime()) return "Pinned for today";
+  // Stored as midnight UTC, so read the day in UTC.
+  const day = keepUntil.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+  return `Pinned through ${day}`;
+}
+
 /** The last day an affirmation kept for `choice` shows; null keeps it until changed. */
 export function keepAffirmationUntil(
   choice: KeepAffirmationFor,

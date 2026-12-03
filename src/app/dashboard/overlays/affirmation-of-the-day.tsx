@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Shuffle, X } from "lucide-react";
+import { Check, Pin, Shuffle, X } from "lucide-react";
 import { clearTodayAffirmationAction, setTodayAffirmationAction } from "@/app/actions/affirmations";
 import { KEEP_AFFIRMATION_FOR, KEEP_AFFIRMATION_LABELS } from "@/lib/affirmation-schemas";
 import { pickAnother } from "./dopamine-menu-list";
@@ -21,18 +21,18 @@ const affirmationTextClass = "text-center font-handwritten text-4xl leading-[1.3
  * Today's affirmation, big, at the top of the Affirmations card. Click it to
  * rewrite it in place and pick how long to keep it (small chips under the
  * box); until then a random one from the list shows, and the shuffle icon
- * picks another on the spot, never the one already showing. A kept one can
- * be ended early with "back to random".
+ * picks another on the spot, never the one already showing. A kept one is
+ * "pinned", and Unpin goes back to random picks early.
  */
 export function AffirmationOfTheDay({
   text,
-  keptUntilLabel,
+  pinnedLabel,
   list,
 }: {
   /** null when there's nothing to show yet. */
   text: string | null;
-  /** Set only while a chosen affirmation is kept, e.g. "Until Dec 3". */
-  keptUntilLabel: string | null;
+  /** Set only while a chosen affirmation is kept, e.g. "Pinned through Dec 3". */
+  pinnedLabel: string | null;
   /** The user's list, for the shuffle. */
   list: Affirmation[];
 }) {
@@ -132,13 +132,19 @@ export function AffirmationOfTheDay({
       </button>
       {/* Always this tall, so shuffling or keeping one doesn't make the card jump. */}
       <div className="flex min-h-7 items-center justify-center">
-        {keptUntilLabel ? (
-          <div className="flex items-center gap-1.5 text-xs font-medium opacity-80">
-            <span>{keptUntilLabel}</span>
-            <span aria-hidden>·</span>
+        {pinnedLabel ? (
+          <div className="flex items-center gap-2 text-xs font-medium">
+            <span className="flex items-center gap-1 opacity-80">
+              <Pin className="size-3.5" aria-hidden />
+              {pinnedLabel}
+            </span>
             <form action={clearTodayAffirmationAction}>
-              <button type="submit" className="underline-offset-2 hover:underline">
-                back to random
+              <button
+                type="submit"
+                title="Go back to a random one from your list"
+                className="rounded-full bg-white/45 px-2.5 py-0.5 ring-1 ring-white/80 transition hover:bg-white/75"
+              >
+                Unpin
               </button>
             </form>
           </div>
