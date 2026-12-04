@@ -33,6 +33,11 @@ const CIRCLE_SLOT_CLASSES = "flex h-[var(--paper-line,2.25rem)] shrink-0 items-c
  * look has no circles or bullets at all and centres each item, like the
  * dishes on a restaurant menu, with `renderNote` as a small line under it.
  */
+// On a phone's touch screen, a menu item's icons get their own line under
+// it, so they don't squeeze the item to a word per line.
+const MENU_ROW_WRAPS_ON_PHONE_TOUCH = "max-sm:[@media(hover:none)]:flex-wrap max-sm:[@media(hover:none)]:gap-y-0";
+const MENU_ICONS_UNDER_ON_PHONE_TOUCH = "max-sm:[@media(hover:none)]:basis-full max-sm:[@media(hover:none)]:justify-center";
+
 export function Checklist<Item extends ChecklistItem>({
   listId,
   items,
@@ -157,7 +162,10 @@ export function Checklist<Item extends ChecklistItem>({
         {shownItems.map((item, index) => {
           const saved = !isPendingItem(item.id);
           return (
-            <li key={item.id} className="group relative flex items-start gap-3">
+            <li
+              key={item.id}
+              className={`group relative flex items-start gap-3 ${menu ? MENU_ROW_WRAPS_ON_PHONE_TOUCH : ""}`}
+            >
               {menu ? null : toggleAction ? (
                 <form
                   className={CIRCLE_SLOT_CLASSES}
@@ -248,7 +256,11 @@ export function Checklist<Item extends ChecklistItem>({
                   (no hover) keep them beside the text. They're hidden while
                   the item is being edited, so they don't cover its text. */}
               {editingId !== item.id && hasRowActions && (
-                <RowActions className="absolute top-[calc((var(--paper-line,2.25rem)-1.75rem)/2)] right-0 rounded-lg bg-white/95 px-0.5 shadow-sm [@media(hover:none)]:static [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none">
+                <RowActions
+                  className={`absolute top-[calc((var(--paper-line,2.25rem)-1.75rem)/2)] right-0 rounded-lg bg-white/95 px-0.5 shadow-sm [@media(hover:none)]:static [@media(hover:none)]:bg-transparent [@media(hover:none)]:shadow-none ${
+                    menu ? MENU_ICONS_UNDER_ON_PHONE_TOUCH : ""
+                  }`}
+                >
                   {canSchedule && (
                     <ScheduleIconLink
                       href={
