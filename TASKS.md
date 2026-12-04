@@ -102,6 +102,7 @@ Sections follow the build order in [project-summary.md](./project-summary.md).
 - [x] Affirmations popup: a second design pass, since the restyle (bd14055) still looks off. Tidy the card's layout, spacing and type so it feels polished and consistent with the other popups (requested 2026-12-03) (done: e348b8a)
 - [x] Affirmations popup: the line under a kept affirmation ("Until Dec 3 · back to random") is confusing. Call it a pin instead: a pin icon with "Pinned for today" / "Pinned through Dec 10" / "Pinned", and an "Unpin" button that goes back to a random pick from the list (requested 2026-12-03) (done: c6d7edd)
 - [ ] Today's affirmation: when nothing is pinned, keep the same pick from the list all day instead of a new random one on every page load, so the sidebar card and the popup always agree; a new pick each day in the user's time zone. No schema change (requested 2026-12-03) (claimed: agent-2, 2026-12-03)
+- [ ] Sidebar panels sit flush against the sidebar column's edges on laptops (xl), and its scroll box clips anything past them (the affirmation card's orchid and shadow). Give the column some inner side padding, widened to match so the panels keep their size (requested 2026-12-03) (claimed: agent-2, 2026-12-03)
 - [x] Sidebar panels' default order: Today's affirmation, then the icon panels (Projects, Quick list, Journal, Dopamine menu), then Time by intention, then Weekly review. A saved custom order still wins (requested 2026-12-03) (done: 5305b1c)
 
 ## Bugs
