@@ -97,8 +97,9 @@ export type PanelArt = {
   headerAt?: { top: number; left: number };
   /**
    * Center popups: a band of plain frame (% in from the top and bottom) that
-   * stretches on phones so the card fills the screen's height. Keep
-   * `paperArea` and `headerAt` outside it.
+   * stretches. On phones the popup fills the screen and scrolls as one page,
+   * and the band grows to fit the content. Keep `paperArea` and `headerAt`
+   * outside it.
    */
   stretchRows?: { top: number; bottom: number };
 };
@@ -121,7 +122,8 @@ function StretchingArt({ art }: { art: PanelArt }) {
     <div
       data-stretching-art
       aria-hidden
-      className="pointer-events-none h-(--art-h) w-(--art-w) max-sm:h-(--art-tall-h)"
+      // On phones it sits behind the content, as tall as the content.
+      className="pointer-events-none h-(--art-h) w-(--art-w) max-sm:absolute max-sm:inset-0 max-sm:h-auto max-sm:w-auto"
       style={{
         borderStyle: "solid",
         borderWidth: 0,
@@ -134,12 +136,39 @@ function StretchingArt({ art }: { art: PanelArt }) {
   );
 }
 
-// --art-tall-h is a stretching photo's phone height: the screen's, never less than its own.
 function artSizeStyle(art: PanelArt, size: "side" | "center"): React.CSSProperties {
   return {
     ["--art-w" as string]: imageWidth(art, size),
     ["--art-h" as string]: `calc(var(--art-w) * ${art.height / art.width})`,
-    ["--art-tall-h" as string]: "max(var(--art-h), calc(100svh - 2rem))",
+  };
+}
+
+// Stretching art on a phone: the popup fills the screen and is itself the
+// scroll box (iPhones wouldn't scroll a box inside it), and the paper joins
+// the page, its margins taken from paperArea.
+const PHONE_PAGE_POPUP =
+  "max-sm:fixed max-sm:inset-0 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:[--art-w:100vw]!";
+const PHONE_PAGE_FRAME = "max-sm:flex max-sm:min-h-full max-sm:flex-col";
+const PHONE_PAGE_PAPER =
+  "max-sm:static max-sm:flex-1 max-sm:overflow-visible max-sm:mt-(--paper-top) max-sm:mr-(--paper-right) max-sm:mb-(--paper-bottom) max-sm:ml-(--paper-left)";
+
+/** Where the paper sits on the photo; on a phone page, its margins (see PHONE_PAGE_PAPER). */
+function paperStyle(art: PanelArt, size: "side" | "center"): React.CSSProperties {
+  const edges = {
+    top: rowOffset(art, size, art.paperArea.top),
+    right: `${art.paperArea.right}%`,
+    bottom: rowOffset(art, size, art.paperArea.bottom),
+    left: `${art.paperArea.left}%`,
+  };
+  return {
+    ...edges,
+    ...(stretches(art, size) && {
+      ["--paper-top" as string]: edges.top,
+      ["--paper-right" as string]: edges.right,
+      ["--paper-bottom" as string]: edges.bottom,
+      ["--paper-left" as string]: edges.left,
+    }),
+    ...paperLineStyle(art),
   };
 }
 
@@ -190,6 +219,7 @@ export function Sheet({
   // No ✕: the header's Back button closes the popup from its first screen,
   // and the backdrop, a swipe or Escape still do too.
   const lined = Boolean(imageBacked && backgroundImage.ruledLines);
+  const stretching = Boolean(imageBacked && stretches(backgroundImage, size));
 
   // The photo already carries its own visual identity (folder, notebook,
   // clipboard), so photo-backed popups skip the redundant heading text.
@@ -235,64 +265,66 @@ export function Sheet({
             <Drawer.Popup
               // No outline when focus falls back to the popup (e.g. after an
               // edit box closes), like the plain popup below.
-              className={cn("isolate relative outline-none", ICONS_IGNORE_TOUCH, IMAGE_POPUP_CLASSES[size])}
+              className={cn(
+                "isolate relative outline-none",
+                ICONS_IGNORE_TOUCH,
+                IMAGE_POPUP_CLASSES[size],
+                stretching && PHONE_PAGE_POPUP,
+              )}
               style={artSizeStyle(backgroundImage, size)}
             >
-              {stretches(backgroundImage, size) ? (
-                <StretchingArt art={backgroundImage} />
-              ) : (
-                <Image
-                  src={backgroundImage.src}
-                  alt=""
-                  width={backgroundImage.width}
-                  height={backgroundImage.height}
-                  aria-hidden
-                  // The art is the popup's shape, so load it the moment the
-                  // popup opens instead of lazily, or it pops in afterwards.
-                  loading="eager"
-                  fetchPriority="high"
-                  className={cn("pointer-events-none", IMAGE_CLASSES[size])}
-                  style={{ width: imageWidth(backgroundImage, size) }}
-                />
-              )}
-              {backgroundImage.headerAt && (
-                <div
-                  className="absolute z-20"
-                  style={{
-                    top: rowOffset(backgroundImage, size, backgroundImage.headerAt.top),
-                    left: `${backgroundImage.headerAt.left}%`,
-                  }}
-                >
-                  {titleRow}
-                </div>
-              )}
-              {/* The popup is exactly the photo's size, so percentages
-                  here line up with the photo's pixels at any screen size. */}
-              <div
-                className={cn(
-                  // Photo popups only ever scroll up and down; long text wraps instead.
-                  "absolute z-10 flex flex-col overflow-x-hidden overflow-y-auto overscroll-contain text-popover-foreground",
-                  lined ? "px-2" : "gap-4 p-4 sm:p-6",
+              <div className={cn("relative", stretching && PHONE_PAGE_FRAME)}>
+                {stretching ? (
+                  <StretchingArt art={backgroundImage} />
+                ) : (
+                  <Image
+                    src={backgroundImage.src}
+                    alt=""
+                    width={backgroundImage.width}
+                    height={backgroundImage.height}
+                    aria-hidden
+                    // The art is the popup's shape, so load it the moment the
+                    // popup opens instead of lazily, or it pops in afterwards.
+                    loading="eager"
+                    fetchPriority="high"
+                    className={cn("pointer-events-none", IMAGE_CLASSES[size])}
+                    style={{ width: imageWidth(backgroundImage, size) }}
+                  />
                 )}
-                style={{
-                  top: rowOffset(backgroundImage, size, backgroundImage.paperArea.top),
-                  right: `${backgroundImage.paperArea.right}%`,
-                  bottom: rowOffset(backgroundImage, size, backgroundImage.paperArea.bottom),
-                  left: `${backgroundImage.paperArea.left}%`,
-                  ...paperLineStyle(backgroundImage),
-                }}
-              >
-                {!backgroundImage.headerAt && titleRow}
+                {backgroundImage.headerAt && (
+                  <div
+                    className="absolute z-20"
+                    style={{
+                      top: rowOffset(backgroundImage, size, backgroundImage.headerAt.top),
+                      left: `${backgroundImage.headerAt.left}%`,
+                    }}
+                  >
+                    {titleRow}
+                  </div>
+                )}
+                {/* The popup is exactly the photo's size, so percentages
+                    here line up with the photo's pixels at any screen size. */}
                 <div
                   className={cn(
-                    "flex w-full min-w-0 flex-1 flex-col",
-                    // Phones use the paper's full width; bigger screens keep a margin.
-                    lined ? "" : "mx-auto sm:max-w-(--content-width)",
-                    !lined && !backgroundImage.alignTop && "justify-center",
+                    // Photo popups only ever scroll up and down; long text wraps instead.
+                    "absolute z-10 flex flex-col overflow-x-hidden overflow-y-auto overscroll-contain text-popover-foreground",
+                    lined ? "px-2" : "gap-4 p-4 sm:p-6",
+                    stretching && PHONE_PAGE_PAPER,
                   )}
-                  style={lined ? undefined : { ["--content-width" as string]: `${backgroundImage.contentWidth ?? 75}%` }}
+                  style={paperStyle(backgroundImage, size)}
                 >
-                  <Drawer.Content className="flex flex-col gap-4">{children}</Drawer.Content>
+                  {!backgroundImage.headerAt && titleRow}
+                  <div
+                    className={cn(
+                      "flex w-full min-w-0 flex-1 flex-col",
+                      // Phones use the paper's full width; bigger screens keep a margin.
+                      lined ? "" : "mx-auto sm:max-w-(--content-width)",
+                      !lined && !backgroundImage.alignTop && "justify-center",
+                    )}
+                    style={lined ? undefined : { ["--content-width" as string]: `${backgroundImage.contentWidth ?? 75}%` }}
+                  >
+                    <Drawer.Content className="flex flex-col gap-4">{children}</Drawer.Content>
+                  </div>
                 </div>
               </div>
             </Drawer.Popup>

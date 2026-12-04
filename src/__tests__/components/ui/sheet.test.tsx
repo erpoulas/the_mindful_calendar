@@ -76,8 +76,20 @@ describe("Sheet with art whose middle stretches on phones", () => {
     // Only the band between 30% and 70% of the photo's height stretches.
     expect(frame!.style.borderImageSlice).toBe("30% 0 30% 0 fill");
     expect(frame!.style.borderImageSource).toContain("dopamine-menu-card.png");
-    // Taller than the photo only on phones.
-    expect(frame).toHaveClass("max-sm:h-(--art-tall-h)");
+  });
+
+  it("fills a phone's screen and scrolls as one page, the frame growing to fit the menu", async () => {
+    const { baseElement } = renderMenu();
+    const menu = await screen.findByText("Menu");
+
+    // The whole popup scrolls (iPhones wouldn't scroll the small inner box).
+    const popup = baseElement.querySelector<HTMLElement>("[data-stretching-art]")!.closest<HTMLElement>("[role=dialog]");
+    expect(popup).toHaveClass("max-sm:fixed", "max-sm:inset-0", "max-sm:overflow-y-auto");
+    // The frame sits behind the menu and is as tall as it.
+    expect(baseElement.querySelector("[data-stretching-art]")).toHaveClass("max-sm:absolute", "max-sm:inset-0");
+    // The paper area joins the page instead of scrolling by itself.
+    const paper = menu.closest<HTMLElement>(".overflow-y-auto")!;
+    expect(paper).toHaveClass("max-sm:static", "max-sm:overflow-visible");
   });
 
   it("measures the paper and header from the photo's own height, so they stay put when the middle stretches", async () => {
