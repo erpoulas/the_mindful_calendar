@@ -47,12 +47,14 @@ const IMAGE_CLASSES = {
  * than the screen (a phone), when it shrinks to the screen's width.
  * A center photo is shown at `scale` times its own size, but never wider or
  * taller than the screen (less the viewport's 1rem padding each side).
+ * Heights use svh (the screen with Safari's toolbars showing), which stays
+ * put; dvh changes as an iPhone's toolbars slide, resizing the popup mid-scroll.
  */
 function imageWidth(art: PanelArt, size: "side" | "center") {
   const shape = art.width / art.height;
-  if (size === "side") return `min(100vw, calc(100dvh * ${shape}))`;
+  if (size === "side") return `min(100vw, calc(100svh * ${shape}))`;
   const scale = art.scale ?? 1;
-  return `min(${art.width * scale}px, calc(100vw - 2rem), calc((100dvh - 2rem) * ${shape}))`;
+  return `min(${art.width * scale}px, calc(100vw - 2rem), calc((100svh - 2rem) * ${shape}))`;
 }
 
 /**
@@ -137,7 +139,7 @@ function artSizeStyle(art: PanelArt, size: "side" | "center"): React.CSSProperti
   return {
     ["--art-w" as string]: imageWidth(art, size),
     ["--art-h" as string]: `calc(var(--art-w) * ${art.height / art.width})`,
-    ["--art-tall-h" as string]: "max(var(--art-h), calc(100dvh - 2rem))",
+    ["--art-tall-h" as string]: "max(var(--art-h), calc(100svh - 2rem))",
   };
 }
 
@@ -269,7 +271,7 @@ export function Sheet({
               <div
                 className={cn(
                   // Photo popups only ever scroll up and down; long text wraps instead.
-                  "absolute z-10 flex flex-col overflow-x-hidden overflow-y-auto text-popover-foreground",
+                  "absolute z-10 flex flex-col overflow-x-hidden overflow-y-auto overscroll-contain text-popover-foreground",
                   lined ? "px-2" : "gap-4 p-4 sm:p-6",
                 )}
                 style={{
@@ -297,7 +299,7 @@ export function Sheet({
           ) : (
             <Drawer.Popup
               className={cn(
-                "isolate relative flex flex-col gap-4 overflow-y-auto border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none",
+                "isolate relative flex flex-col gap-4 overflow-y-auto overscroll-contain border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none",
                 ICONS_IGNORE_TOUCH,
                 POPUP_CLASSES[size],
               )}

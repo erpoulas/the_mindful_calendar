@@ -293,7 +293,7 @@ export default async function DashboardPage({
           }
           postIts={<PostItColumn postIts={postIts} capped />}
         >
-          <div className="isolate relative flex h-[85dvh] flex-col overflow-clip rounded xl:h-auto xl:min-h-0 xl:flex-1">
+          <div className="isolate relative flex h-[85svh] flex-col overflow-clip rounded xl:h-auto xl:min-h-0 xl:flex-1">
             <Image
               src="/panel-art/gradient-wash.png"
               alt=""
