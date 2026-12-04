@@ -102,6 +102,8 @@ export type PanelArt = {
    * outside it.
    */
   stretchRows?: { top: number; bottom: number };
+  /** The photo's plain colour, behind a phone page (see stretchRows). */
+  backgroundColor?: string;
 };
 
 // Rows outside a stretching band keep their size, so measure them in the
@@ -140,14 +142,16 @@ function artSizeStyle(art: PanelArt, size: "side" | "center"): React.CSSProperti
   return {
     ["--art-w" as string]: imageWidth(art, size),
     ["--art-h" as string]: `calc(var(--art-w) * ${art.height / art.width})`,
+    ...(art.backgroundColor && { ["--art-bg" as string]: art.backgroundColor }),
   };
 }
 
 // Stretching art on a phone: the popup fills the screen and is itself the
 // scroll box (iPhones wouldn't scroll a box inside it), and the paper joins
-// the page, its margins taken from paperArea.
+// the page, its margins taken from paperArea. It doesn't bounce past its
+// ends, which would show the page behind.
 const PHONE_PAGE_POPUP =
-  "max-sm:fixed max-sm:inset-0 max-sm:overflow-y-auto max-sm:overscroll-contain max-sm:[--art-w:100vw]!";
+  "max-sm:fixed max-sm:inset-0 max-sm:overflow-y-auto max-sm:overscroll-none max-sm:bg-(--art-bg) max-sm:[--art-w:100vw]!";
 const PHONE_PAGE_FRAME = "max-sm:flex max-sm:min-h-full max-sm:flex-col";
 const PHONE_PAGE_PAPER =
   "max-sm:static max-sm:flex-1 max-sm:overflow-visible max-sm:mt-(--paper-top) max-sm:mr-(--paper-right) max-sm:mb-(--paper-bottom) max-sm:ml-(--paper-left)";

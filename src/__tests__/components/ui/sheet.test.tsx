@@ -50,6 +50,7 @@ describe("Sheet with art whose middle stretches on phones", () => {
     paperArea: { top: 28, right: 15, bottom: 27, left: 15 },
     headerAt: { top: 3, left: 5 },
     stretchRows: { top: 30, bottom: 30 },
+    backgroundColor: "#fffcf0",
   };
 
   function renderMenu() {
@@ -85,6 +86,9 @@ describe("Sheet with art whose middle stretches on phones", () => {
     // The whole popup scrolls (iPhones wouldn't scroll the small inner box).
     const popup = baseElement.querySelector<HTMLElement>("[data-stretching-art]")!.closest<HTMLElement>("[role=dialog]");
     expect(popup).toHaveClass("max-sm:fixed", "max-sm:inset-0", "max-sm:overflow-y-auto");
+    // It stops at its ends instead of bouncing, and any bounce shows the card's cream, not the page.
+    expect(popup).toHaveClass("max-sm:overscroll-none", "max-sm:bg-(--art-bg)");
+    expect(popup!.style.getPropertyValue("--art-bg")).toBe("#fffcf0");
     // The frame sits behind the menu and is as tall as it.
     expect(baseElement.querySelector("[data-stretching-art]")).toHaveClass("max-sm:absolute", "max-sm:inset-0");
     // The paper area joins the page instead of scrolling by itself.

@@ -16,6 +16,7 @@ const DOPAMINE_MENU_ART: PanelArt = {
   scale: 0.62,
   // Only wavy frame between the drawings, so it can stretch on phones.
   stretchRows: { top: 30, bottom: 30 },
+  backgroundColor: "#fffcf0",
 };
 
 // The popup's frame. It stays on screen while you move between its
