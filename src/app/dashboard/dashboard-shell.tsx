@@ -43,17 +43,17 @@ export function DashboardShell({
       }}
     >
       {/* Phones and tablets stack the calendar, post-its and sidebar (in
-          that order) down a scrolling page; lg+ puts them side by side. */}
-      <div className="flex flex-col gap-4 px-3 pb-4 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-6 lg:px-6 lg:pb-6">
+          that order) down a scrolling page; 1280px+ (xl) puts them side by side. */}
+      <div className="flex flex-col gap-4 px-3 pb-4 xl:min-h-0 xl:flex-1 xl:flex-row xl:gap-6 xl:px-6 xl:pb-6">
         {!sidebarHidden && (
-          <div data-tour="sidebar" className="order-3 pt-2 lg:order-none lg:w-52 lg:shrink-0 lg:overflow-y-auto lg:pt-4">
+          <div data-tour="sidebar" className="order-3 pt-2 xl:order-none xl:w-52 xl:shrink-0 xl:overflow-y-auto xl:pt-4">
             {sidebar}
           </div>
         )}
 
-        <div className="order-1 flex flex-col pt-2 lg:order-none lg:min-h-0 lg:flex-1 lg:pt-8">{children}</div>
+        <div className="order-1 flex flex-col pt-2 xl:order-none xl:min-h-0 xl:flex-1 xl:pt-8">{children}</div>
 
-        <div data-tour="post-its" className="order-2 lg:order-none lg:w-72 lg:shrink-0 lg:overflow-hidden lg:pt-4">
+        <div data-tour="post-its" className="order-2 xl:order-none xl:w-72 xl:shrink-0 xl:overflow-hidden xl:pt-4">
           {postIts}
         </div>
       </div>

@@ -8,7 +8,7 @@ import { PopupHistoryProvider } from "./popup-history";
 // only renders the popup.
 export default function DashboardLayout({ children, panel }: LayoutProps<"/dashboard">) {
   return (
-    <div className="flex min-h-dvh flex-col lg:h-dvh lg:overflow-clip">
+    <div className="flex min-h-dvh flex-col xl:h-dvh xl:overflow-clip">
       {/* Suspense because this reads the URL's search params. */}
       <Suspense fallback={null}>
         <RememberCalendarUrl />
