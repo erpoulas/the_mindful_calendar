@@ -20,9 +20,9 @@ const affirmationTextClass = "text-center font-handwritten text-4xl leading-[1.3
 /**
  * Today's affirmation, big, at the top of the Affirmations card. Click it to
  * rewrite it in place and pick how long to keep it (small chips under the
- * box); until then a random one from the list shows, and the shuffle icon
+ * box); until then the day's pick from the list shows, and the shuffle icon
  * picks another on the spot, never the one already showing. A kept one is
- * "pinned", and Unpin goes back to random picks early.
+ * "pinned", and Unpin goes back to daily picks early.
  */
 export function AffirmationOfTheDay({
   text,
@@ -141,7 +141,7 @@ export function AffirmationOfTheDay({
             <form action={clearTodayAffirmationAction}>
               <button
                 type="submit"
-                title="Go back to a random one from your list"
+                title="Go back to a daily pick from your list"
                 className="rounded-full bg-white/45 px-2.5 py-0.5 ring-1 ring-white/80 transition hover:bg-white/75"
               >
                 Unpin

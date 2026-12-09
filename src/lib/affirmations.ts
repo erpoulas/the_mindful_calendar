@@ -98,6 +98,28 @@ export function keepAffirmationUntil(
   return lastDay;
 }
 
+/**
+ * Today's pick from the list: the same all day (so every screen agrees),
+ * a different one most days. Adding or removing one can change it.
+ */
+async function getDailyAffirmation(client: DbClient, userId: string, day: Date) {
+  // Ordered by id so every read sees the list in the same order.
+  const affirmations = await client.affirmation.findMany({ where: { userId }, orderBy: { id: "asc" } });
+  if (affirmations.length === 0) return null;
+  const seed = `${userId}:${day.toISOString().slice(0, 10)}`;
+  return affirmations[hashText(seed) % affirmations.length];
+}
+
+/** A quick, steady number from text (FNV-1a), so the same day gives the same pick. */
+function hashText(text: string) {
+  let hash = 2166136261;
+  for (let i = 0; i < text.length; i++) {
+    hash ^= text.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return hash >>> 0;
+}
+
 export async function getTodayAffirmation(
   client: DbClient,
   userId: string,
@@ -109,6 +131,6 @@ export async function getTodayAffirmation(
     return { text: override.text, isOverride: true, keepUntil: override.keepUntil };
   }
 
-  const picked = await getRandomAffirmation(client, userId);
+  const picked = await getDailyAffirmation(client, userId, todayIn(timeZone, now));
   return picked ? { text: picked.text, isOverride: false, keepUntil: null } : null;
 }

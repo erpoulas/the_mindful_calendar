@@ -128,7 +128,7 @@ describe("setTodayAffirmation / getTodayAffirmation", () => {
     });
   });
 
-  it("falls back to a random pool pick when no override is set", async () => {
+  it("falls back to a pool pick when no override is set", async () => {
     await withRollback(async (tx) => {
       await addAffirmation(tx, { userId: "test-user-1", text: "A" });
 
@@ -137,6 +137,38 @@ describe("setTodayAffirmation / getTodayAffirmation", () => {
       expect(result?.text).toBe("A");
       expect(result?.isOverride).toBe(false);
       expect(result?.keepUntil).toBeNull();
+    });
+  });
+
+  it("keeps the same pool pick all day, counting the day in the user's time zone", async () => {
+    await withRollback(async (tx) => {
+      for (const text of ["A", "B", "C", "D", "E", "F", "G"]) {
+        await addAffirmation(tx, { userId: "test-user-1", text });
+      }
+      // 10am and 10pm on Nov 18 in New York (the second is already Nov 19 in UTC).
+      const morning = new Date("2026-11-18T15:00:00Z");
+      const evening = new Date("2026-11-19T03:00:00Z");
+
+      const first = await getTodayAffirmation(tx, "test-user-1", "America/New_York", morning);
+      for (const now of [morning, evening, morning, evening, evening]) {
+        const again = await getTodayAffirmation(tx, "test-user-1", "America/New_York", now);
+        expect(again?.text).toBe(first?.text);
+      }
+    });
+  });
+
+  it("picks again on other days", async () => {
+    await withRollback(async (tx) => {
+      for (const text of ["A", "B", "C", "D", "E", "F", "G"]) {
+        await addAffirmation(tx, { userId: "test-user-1", text });
+      }
+
+      const picks = new Set<string | undefined>();
+      for (let day = 1; day <= 14; day++) {
+        const now = new Date(Date.UTC(2026, 10, day, 12));
+        picks.add((await getTodayAffirmation(tx, "test-user-1", "UTC", now))?.text);
+      }
+      expect(picks.size).toBeGreaterThan(1);
     });
   });
 
