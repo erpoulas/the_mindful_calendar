@@ -46,7 +46,7 @@ export function DashboardShell({
           that order) down a scrolling page; 1024px+ (lg) puts them side by side. */}
       <div className="flex flex-col gap-4 px-3 pb-4 lg:min-h-0 lg:flex-1 lg:flex-row lg:gap-6 lg:px-6 lg:pb-6">
         {!sidebarHidden && (
-          <div data-tour="sidebar" className="order-3 pt-2 lg:order-none lg:w-52 lg:shrink-0 lg:overflow-y-auto lg:pt-4">
+          <div data-tour="sidebar" className="order-3 pt-2 lg:order-none lg:w-58 lg:shrink-0 lg:overflow-y-auto lg:px-3 lg:pt-4">
             {sidebar}
           </div>
         )}
