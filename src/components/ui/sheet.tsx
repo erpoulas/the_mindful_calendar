@@ -104,6 +104,12 @@ export type PanelArt = {
   stretchRows?: { top: number; bottom: number };
   /** The photo's plain colour, behind a phone page (see stretchRows). */
   backgroundColor?: string;
+  /**
+   * Bigger screens: the content is as tall as the paper instead of growing
+   * past it, so the view can scroll one part of itself (the affirmations
+   * list) and keep the rest in place.
+   */
+  fillHeight?: boolean;
 };
 
 // Rows outside a stretching band keep their size, so measure them in the
@@ -321,13 +327,18 @@ export function Sheet({
                   <div
                     className={cn(
                       "flex w-full min-w-0 flex-1 flex-col",
+                      backgroundImage.fillHeight && "sm:min-h-0",
                       // Phones use the paper's full width; bigger screens keep a margin.
                       lined ? "" : "mx-auto sm:max-w-(--content-width)",
                       !lined && !backgroundImage.alignTop && "justify-center",
                     )}
                     style={lined ? undefined : { ["--content-width" as string]: `${backgroundImage.contentWidth ?? 75}%` }}
                   >
-                    <Drawer.Content className="flex flex-col gap-4">{children}</Drawer.Content>
+                    <Drawer.Content
+                      className={cn("flex flex-col gap-4", backgroundImage.fillHeight && "sm:min-h-0 sm:flex-1")}
+                    >
+                      {children}
+                    </Drawer.Content>
                   </div>
                 </div>
               </div>

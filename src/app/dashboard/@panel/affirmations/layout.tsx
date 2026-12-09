@@ -12,6 +12,8 @@ const AFFIRMATIONS_ART: PanelArt = {
   paperArea: { top: 15, right: 11, bottom: 4, left: 3 },
   contentWidth: 92,
   alignTop: true,
+  // The title and today's card stay put; the list scrolls inside its card.
+  fillHeight: true,
   // Back sits in the card's top-left corner.
   headerAt: { top: 6, left: 3 },
   scale: 0.56,
@@ -23,7 +25,7 @@ const AFFIRMATIONS_ART: PanelArt = {
 export default function AffirmationsLayout({ children }: { children: React.ReactNode }) {
   return (
     <PanelSheet open size="center" singleScreen title="Affirmations" backgroundImage={AFFIRMATIONS_ART}>
-      <div className={AFFIRMATION_INK_CLASS}>{children}</div>
+      <div className={`${AFFIRMATION_INK_CLASS} flex flex-col sm:min-h-0 sm:flex-1`}>{children}</div>
     </PanelSheet>
   );
 }

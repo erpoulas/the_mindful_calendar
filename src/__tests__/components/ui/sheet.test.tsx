@@ -42,6 +42,30 @@ describe("Sheet with panel art", () => {
   });
 });
 
+describe("Sheet with art whose content fills the paper's height", () => {
+  it("makes the content as tall as the paper on bigger screens, so a part of it can scroll", async () => {
+    render(
+      <Sheet open onOpenChange={() => {}} title="Affirmations" size="center" backgroundImage={{ ...NOTEBOOK_ART, fillHeight: true }}>
+        <p>List</p>
+      </Sheet>,
+    );
+
+    const content = (await screen.findByText("List")).parentElement!;
+    expect(content).toHaveClass("sm:min-h-0", "sm:flex-1");
+    expect(content.parentElement).toHaveClass("sm:min-h-0");
+  });
+
+  it("lets the content grow with what's in it otherwise", async () => {
+    render(
+      <Sheet open onOpenChange={() => {}} title="Journals" backgroundImage={NOTEBOOK_ART}>
+        <p>List</p>
+      </Sheet>,
+    );
+
+    expect((await screen.findByText("List")).parentElement).not.toHaveClass("sm:flex-1");
+  });
+});
+
 describe("Sheet with art whose middle stretches on phones", () => {
   const MENU_ART = {
     src: "/panel-art/dopamine-menu-card.png",

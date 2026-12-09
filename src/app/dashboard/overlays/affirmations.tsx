@@ -24,7 +24,7 @@ export async function AffirmationsView() {
   const list = affirmations.map(({ id, text }) => ({ id, text }));
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 sm:min-h-0 sm:flex-1">
       {/* Left-aligned, so it sits beside the orchid instead of under its petals. */}
       <h2 className="pl-1 font-handwritten text-4xl">Affirmations</h2>
 
@@ -36,16 +36,24 @@ export async function AffirmationsView() {
         list={list}
       />
 
-      <section aria-labelledby="affirmations-list" className={`${AFFIRMATION_GLASS_CLASS} px-5 pt-4 pb-3`}>
+      {/* On bigger screens a long list scrolls inside its card, which
+          shrinks to fit the popup (phones scroll the whole popup). The
+          rows fade out at the card's bottom edge. */}
+      <section
+        aria-labelledby="affirmations-list"
+        className={`${AFFIRMATION_GLASS_CLASS} flex flex-col px-5 pt-4 pb-3 sm:min-h-28`}
+      >
         <h3 id="affirmations-list" className={`text-center ${AFFIRMATION_LABEL_CLASS}`}>
           Your list
         </h3>
-        <AffirmationsList
-          items={list}
-          addAction={addAffirmationAction}
-          editTextAction={updateAffirmationTextAction}
-          deleteAction={deleteAffirmationAction}
-        />
+        <div className="sm:-mx-3 sm:min-h-0 sm:overflow-y-auto sm:overscroll-contain sm:pb-6 sm:[scrollbar-gutter:stable_both-edges] sm:[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]">
+          <AffirmationsList
+            items={list}
+            addAction={addAffirmationAction}
+            editTextAction={updateAffirmationTextAction}
+            deleteAction={deleteAffirmationAction}
+          />
+        </div>
       </section>
     </div>
   );
