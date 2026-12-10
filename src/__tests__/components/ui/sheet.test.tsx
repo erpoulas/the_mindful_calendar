@@ -9,6 +9,30 @@ const NOTEBOOK_ART = {
   paperArea: { top: 4.5, right: 2.2, bottom: 4, left: 12.2 },
 };
 
+describe("Sheet freezing the page behind it", () => {
+  // globals.css stops every data-background-scroll box from scrolling while
+  // the page holds a data-popup-open popup.
+  it("marks an open photo popup", async () => {
+    const { baseElement } = render(
+      <Sheet open onOpenChange={() => {}} title="Journals" backgroundImage={NOTEBOOK_ART}>
+        <p>Journal list</p>
+      </Sheet>,
+    );
+    await screen.findByText("Journal list");
+    expect(baseElement.querySelector("[role=dialog][data-popup-open]")).not.toBeNull();
+  });
+
+  it("marks an open plain popup", async () => {
+    const { baseElement } = render(
+      <Sheet open onOpenChange={() => {}} title="Account settings">
+        <p>Settings</p>
+      </Sheet>,
+    );
+    await screen.findByText("Settings");
+    expect(baseElement.querySelector("[role=dialog][data-popup-open]")).not.toBeNull();
+  });
+});
+
 describe("Sheet with panel art", () => {
   it("keeps the scrolling area inside the paper of the art", async () => {
     render(

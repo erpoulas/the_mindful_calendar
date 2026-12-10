@@ -271,8 +271,10 @@ export function Sheet({
         <Drawer.Viewport
           className={cn("fixed inset-0 z-50 flex", VIEWPORT_CLASSES[size])}
         >
+          {/* data-popup-open freezes the page behind (globals.css). */}
           {imageBacked ? (
             <Drawer.Popup
+              data-popup-open
               // No outline when focus falls back to the popup (e.g. after an
               // edit box closes), like the plain popup below.
               className={cn(
@@ -346,6 +348,7 @@ export function Sheet({
             </Drawer.Popup>
           ) : (
             <Drawer.Popup
+              data-popup-open
               className={cn(
                 "isolate relative flex flex-col gap-4 overflow-y-auto overscroll-contain border-border bg-popover p-6 text-popover-foreground shadow-lg outline-none",
                 ICONS_IGNORE_TOUCH,

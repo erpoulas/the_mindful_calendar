@@ -217,3 +217,12 @@
     }
   }
 }
+
+/* While a popup is open, the page behind it is frozen: neither the page
+   nor its scroll boxes (marked data-background-scroll) scroll, and their
+   scrollbars hide, so the popup's are the only ones. */
+html:has([data-popup-open]),
+html:has([data-popup-open]) body,
+html:has([data-popup-open]) [data-background-scroll] {
+  overflow: hidden !important;
+}
