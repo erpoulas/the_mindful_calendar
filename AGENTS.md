@@ -21,6 +21,7 @@ See "Stored results" below for how server actions refresh the screen after a sav
 - **Layout:**
   - `src/app/dashboard/` holds the calendar page, the panels and the popups (`overlays/`).
   - `src/app/actions/` holds the server actions, one file per feature. They are the thin layer between the UI and `src/lib/`.
+  - `src/app/api/` holds the Route Handlers (JSON endpoints), which are replacing server actions feature by feature (see "Endpoints and the browser data store").
   - `src/app/login/`, `signup/`, `forgot-password/` and `reset-password/` hold sign-in. `src/app/auth/` holds the password-reset confirm route and the Google OAuth routes.
   - `src/lib/<feature>.ts` holds data access for each feature, and `src/lib/<feature>-schemas.ts` holds its Zod schemas. Pure helpers such as `calendar-week.ts` and `streak.ts` also live in `src/lib/`. `src/lib/db.ts` is the Prisma client and `src/lib/supabase/` the Supabase clients.
   - `src/components/ui/` holds shared building blocks, including `sheet.tsx`, the one popup primitive every panel uses.
@@ -40,6 +41,24 @@ The dashboard and popups read through `src/lib/stored-reads.ts`, which keeps eac
 - Forgetting an area is how the screen learns about a change. A save that forgets too little leaves old data on screen for up to 10 minutes, so when unsure, list the area.
 - A new stored read must list every area it reads, take only arguments that repeat (a week's first day, not "now"), and never store random picks or the Google connection (it holds tokens).
 - Data-access tests keep calling the plain `src/lib/<feature>.ts` functions with `withRollback`; the stored wrappers are thin and only used by the UI.
+
+### Endpoints and the browser data store
+The "Instant app" tasks (TASKS.md; reasons in project-summary.md) move each feature onto a data store in the browser that saves in the background. A converted feature works like this:
+- **Endpoints:** `src/app/api/<feature>/route.ts`, plus `[id]/route.ts` for one item. Build each method with `apiRoute` (`src/lib/api-route.ts`) around the existing `src/lib/` function, checking input with the feature's Zod schema:
+  ```ts
+  export const POST = apiRoute({
+    input: AddQuickListItemSchema.extend({ quickListId: z.string() }),
+    forgets: ["quickLists", "postIts"],
+    handle: async ({ userId, input }) =>
+      orNotFound(await addQuickListItem(db, { userId, ...input }), "That list"),
+  });
+  ```
+  - The input is a GET's query string or any other request's JSON body, plus the `[folder]` parts of the address. Query strings are always text, so use `z.coerce` for numbers and dates.
+  - It answers 401 if nobody is signed in and 400 with `fieldErrors` if the input fails the schema. When a `src/lib/` function answers null (missing, or another user's), wrap it in `orNotFound(..., "That list")` for a 404; `throw new ApiError(status, message)` reports any other refusal. Anything else becomes a 500: logged, with details hidden from the browser.
+  - `forgets` follows the "Stored results" rules above, as long as any server-drawn screen still reads that area.
+  - Test endpoints in `src/__tests__/app/api/<feature>/route.test.ts`, with `@/lib/auth`'s `findCurrentUserId` mocked, like the existing route tests.
+- **Calling them:** only through `api` (`src/lib/api-client.ts`): `api.get(path, query)`, `api.post(path, body)`, `api.patch`, `api.delete`. A refusal throws `ApiRequestError`, with `status`, `message` and `fieldErrors` to show beside the form's fields. JSON turns dates into text, so turn them back with `new Date(...)`.
+- **The store:** the dashboard layout's `QueryProvider` gives the calendar and every popup one TanStack Query store (`src/lib/query-client.ts`). Read with `useQuery` and save with `useMutation` in Client Components. Start each query key with the feature's `StoredArea` name (`["events", weekStart]`, `["quickLists"]`), so a save can refresh a whole area with `invalidateQueries({ queryKey: ["quickLists"] })`. For a save that shows at once: change the store in `onMutate`, put it back in `onError`, and refresh the area in `onSettled`. Dropped connections and server failures are retried up to 3 times; refusals (4xx) never are.
 
 ### Google Calendar sync
 Events sync both ways with Google each time the dashboard loads (`syncGoogleCalendar` in `src/lib/google-sync.ts`). The browser starts it after the page is showing, through the Route Handler `src/app/api/google-sync/route.ts`, not a server action: Next runs a tab's server actions one at a time, so a slow sync would hold up every save. Google is optional: without the `GOOGLE_*` env vars, `isGoogleCalendarConfigured()` returns false and the connect options are hidden, so code touching Google must keep working when it isn't set up. Two rules keep sync working:

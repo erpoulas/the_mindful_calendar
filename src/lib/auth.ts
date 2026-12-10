@@ -12,20 +12,21 @@ import { createClient } from "./supabase/server";
 // falls back to asking Supabase if the project still signs tokens with the
 // old shared secret.
 export const getCurrentUserId = cache(async () => {
+  const userId = await findCurrentUserId();
+  if (!userId) redirect("/login");
+  return userId;
+});
+
+/** The same check, answering null instead of redirecting (for endpoints the browser calls). */
+export const findCurrentUserId = cache(async (): Promise<string | null> => {
   const supabase = await createClient();
   const { data } = await supabase.auth.getClaims();
   const userId = data?.claims.sub;
+  if (userId) return userId;
 
-  if (!userId) {
-    // Demo mode: start the dev server with SKIP_LOGIN=true to browse the UI
-    // without an account. Everything is saved under one shared demo user.
-    if (process.env.SKIP_LOGIN === "true") {
-      return "demo-user";
-    }
-    redirect("/login");
-  }
-
-  return userId;
+  // Demo mode: start the dev server with SKIP_LOGIN=true to browse the UI
+  // without an account. Everything is saved under one shared demo user.
+  return process.env.SKIP_LOGIN === "true" ? "demo-user" : null;
 });
 
 /**
