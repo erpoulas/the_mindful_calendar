@@ -146,6 +146,30 @@ Workout Library (YouTube API integration), Meal Planning (reuses Workout Library
 
 **Stack changes:** UI (React, Tailwind, shadcn/Base UI, dnd-kit), data access (`src/lib/`, Prisma), database and sign-in (Supabase), Google sync and hosting (Vercel) stay. New: TanStack Query and its save-to-disk add-on. Changing: screens move from Server Components to Client Components reading the store; saving moves from server actions to Route Handlers. Shrinking: the stored-results layer (`stored-reads.ts`, Next's Data Cache). AGENTS.md's popup, stored-results and server-action rules get rewritten to match.
 
+**Baseline to beat (measured 2026-12-09):** the deployed app, a fresh /demo account, laptop size (1280×800), headless Chrome on a home connection; the middle value of 5 tries. "Shown" is from the click until the result is on screen. Rerun with `node scripts/measure-clicks.mjs` (see the top of that file).
+
+| Click | Shown | Waits on the server? |
+|---|---|---|
+| Load the dashboard (full page) | 600 ms (up to 870) | **Yes**: the server builds the page (~430 ms) and nothing is kept in the browser between visits |
+| Open any of the 8 popups | 40–90 ms | No: preloaded |
+| Close a popup | 47 ms | No |
+| Next week (a week not seen yet) | 31 ms | No: the arrow preloads the next week (~300 ms in the background) |
+| Previous week (seen already) | 23 ms | No |
+| Week to month / month to week | 75 / 33 ms | No: preloaded |
+| Create an event | 550 ms (up to 870) | **Yes**: the form stays open until the save (~490 ms) finishes |
+| Open an event's edit form | 365 ms (up to 550) | **Yes**: event forms aren't preloaded; the frame shows at ~40 ms, then "Loading…" |
+| Save an event edit | 600 ms | **Yes**: as with creating |
+| Drag an event | 37 ms (once 395) | No: moves at once, saves in the background (~385 ms) |
+| Add a list item | 14 ms | No: saves in the background (~420 ms) |
+| Tick a list item | 11 ms | No: saves in the background (~320 ms) |
+| Save a journal page ("Saved" shows) | 325 ms | Only the "Saved" note waits; typing never does |
+
+What this shows:
+- **The event form is the main wait:** creating, opening and saving an event cost about 1.5 s of waiting in all. That is the calendar step of this plan.
+- **A hidden cost after every save:** the save makes Next throw away the browser's preloaded screens, and the app preloads every popup, the neighbouring weeks and the month view again: 12–16 requests, about 2 s of background traffic per save. Nothing waits on screen, but on a phone connection it competes with the next click.
+- **Opening the app** waits on the server every time (the "Remember between visits" step).
+- **Not covered, and slower in real use:** jumping several weeks at once (only the next week is preloaded), a real account with more data, and a phone on mobile data.
+
 **Phone app, later (optional):** the endpoints and the browser data store are exactly what a phone app needs, so this rework is its groundwork.
 - **Capacitor first:** wraps this same web app in a real App Store app. Reuses nearly all the code and keeps the custom look (glass, art, handwriting) exactly. Feels slightly "web" in motion (no real swipe-back, web keyboard and scrolling), so it needs polish: switch off web give-aways (text selection on long-press, tap flash, page bounce), keep text boxes at 16px or more (iPhone zooms in on smaller ones), space around the notch and home bar, add haptics.
 - **React Native (Expo) if that feel isn't good enough:** a truly native app (real scrolling, swipe-back, native-thread animations, real text fields, menus and date pickers) in the same TypeScript and React. Reuses the endpoints, TanStack Query, Zod rules and types, but rebuilds every screen: the drag-and-drop calendar (dnd-kit is web-only) and the glass, gradient and mask effects (native add-ons such as Expo's blur and gradient components) need redoing.
