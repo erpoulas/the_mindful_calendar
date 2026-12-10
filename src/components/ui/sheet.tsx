@@ -112,12 +112,6 @@ export type PanelArt = {
    * lines). On lined art make it a whole number of lines tall.
    */
   repeatRows?: { src: string; top: number; height: number };
-  /**
-   * Phone pages: how much of the photo's width (%) is see-through on its
-   * left. The art is widened to slide that strip off the screen, so the page
-   * behind doesn't show down the side. Not for art with `headerAt`.
-   */
-  phoneTrimLeft?: number;
   /** The photo's plain colour, behind a phone page (see stretchRows). */
   backgroundColor?: string;
   /**
@@ -154,7 +148,7 @@ function RepeatingArt({ art }: { art: PanelArt }) {
     <div
       data-repeating-art
       aria-hidden
-      className="pointer-events-none absolute bottom-0 left-0 w-(--art-w) bg-size-[100%_var(--strip-h)] max-sm:left-[var(--phone-art-left,0px)] sm:hidden"
+      className="pointer-events-none absolute bottom-0 left-0 w-(--art-w) bg-size-[100%_var(--strip-h)] sm:hidden"
       style={{
         top: `calc(var(--art-h) * ${strip.top / 100})`,
         backgroundImage: `url("${strip.src}")`,
@@ -192,11 +186,6 @@ function artSizeStyle(art: PanelArt, size: "side" | "center"): React.CSSProperti
     ["--art-w" as string]: imageWidth(art, size),
     ["--art-h" as string]: `calc(var(--art-w) * ${art.height / art.width})`,
     ...(art.backgroundColor && { ["--art-bg" as string]: art.backgroundColor }),
-    ...(art.phoneTrimLeft &&
-      isPhonePage(art, size) && {
-        ["--phone-art-w" as string]: `calc(100vw * ${100 / (100 - art.phoneTrimLeft)})`,
-        ["--phone-art-left" as string]: `calc(var(--art-w) * ${-art.phoneTrimLeft / 100})`,
-      }),
   };
 }
 
@@ -206,7 +195,7 @@ function artSizeStyle(art: PanelArt, size: "side" | "center"): React.CSSProperti
 // ends, which would show the page behind. self-auto undoes a side photo's
 // centring, which would shrink a fixed box to its content.
 const PHONE_PAGE_POPUP =
-  "max-sm:fixed max-sm:inset-0 max-sm:self-auto max-sm:overflow-y-auto max-sm:overflow-x-hidden max-sm:overscroll-none max-sm:bg-(--art-bg) max-sm:[--art-w:var(--phone-art-w,100vw)]!";
+  "max-sm:fixed max-sm:inset-0 max-sm:self-auto max-sm:overflow-y-auto max-sm:overscroll-none max-sm:bg-(--art-bg) max-sm:[--art-w:100vw]!";
 const PHONE_PAGE_FRAME = "max-sm:flex max-sm:min-h-full max-sm:flex-col";
 const PHONE_PAGE_PAPER =
   "max-sm:static max-sm:flex-1 max-sm:overflow-visible max-sm:mt-(--paper-top) max-sm:mr-(--paper-right) max-sm:mb-(--paper-bottom) max-sm:ml-(--paper-left)";
@@ -231,16 +220,13 @@ function paperStyle(art: PanelArt, size: "side" | "center"): React.CSSProperties
     bottom: rowOffset(art, size, art.paperArea.bottom),
     left: `${art.paperArea.left}%`,
   };
-  // With a trimmed left strip the art is wider than the screen, so the side
-  // margins are measured on the art, the left one less the trimmed strip.
-  const trim = art.phoneTrimLeft;
   return {
     ...edges,
     ...(isPhonePage(art, size) && {
       ["--paper-top" as string]: edges.top,
-      ["--paper-right" as string]: trim ? `calc(var(--art-w) * ${art.paperArea.right / 100})` : edges.right,
+      ["--paper-right" as string]: edges.right,
       ["--paper-bottom" as string]: phonePageBottom(art, edges.bottom),
-      ["--paper-left" as string]: trim ? `calc(var(--art-w) * ${(art.paperArea.left - trim) / 100})` : edges.left,
+      ["--paper-left" as string]: edges.left,
     }),
     ...paperLineStyle(art),
   };
@@ -383,7 +369,7 @@ export function Sheet({
                       "pointer-events-none",
                       IMAGE_CLASSES[size],
                       // At the page's top, behind the paper's margins.
-                      phonePage && "max-sm:absolute max-sm:inset-x-0 max-sm:top-0 max-sm:left-[var(--phone-art-left,0px)]",
+                      phonePage && "max-sm:absolute max-sm:inset-x-0 max-sm:top-0",
                       // Below the strip's top only the strip shows: the photo's
                       // own rows there could peek through its see-through parts.
                       phonePage && backgroundImage.repeatRows && "max-sm:[clip-path:inset(0_0_var(--photo-cut)_0)]",
