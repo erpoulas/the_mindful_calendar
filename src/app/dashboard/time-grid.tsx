@@ -15,8 +15,11 @@ export const HOUR_HEIGHT = 48; // px per hour
 // One line of an event's title (11px text at leading-tight, 1.25).
 const EVENT_LINE_HEIGHT = 11 * 1.25;
 
-/** The day under a dragged event or post-it, in week and month view alike. */
-export const DROP_TARGET_CLASS = "bg-primary/10 ring-2 ring-inset ring-primary/30";
+/**
+ * The day under a dragged event or post-it, in week and month view alike: a
+ * warm parchment shade, a deeper take on the page's cream.
+ */
+export const DROP_TARGET_CLASS = "bg-[#ede3c4]";
 export const SNAP_MINUTES = 15;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
