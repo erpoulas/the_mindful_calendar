@@ -294,16 +294,6 @@ export default async function DashboardPage({
           postIts={<PostItColumn postIts={postIts} capped />}
         >
           <div className="isolate relative flex h-[85svh] flex-col overflow-clip rounded lg:h-auto lg:min-h-0 lg:flex-1">
-            <Image
-              src="/panel-art/gradient-wash.png"
-              alt=""
-              fill
-              priority
-              aria-hidden
-              sizes="40rem"
-              className="pointer-events-none z-0 object-cover object-center opacity-70 [mask-image:radial-gradient(ellipse_at_50%_60%,black_35%,transparent_95%)]"
-            />
-
             <div className="relative z-10 flex shrink-0 flex-wrap items-center justify-between gap-2 p-2 pb-2 lg:p-4 lg:pb-2">
               <h1 className="flex items-center gap-2 font-heading text-3xl tracking-wide uppercase lg:text-4xl">
                 {headerLabel}

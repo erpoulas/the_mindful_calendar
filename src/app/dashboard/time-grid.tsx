@@ -79,9 +79,9 @@ export function TimeGrid({
   };
 
   // The day headers sit above the scroll box instead of sticking inside it,
-  // so they can stay see-through (the wash behind the calendar shows through
-  // them) while scrolled events slide under the scroll box's top edge rather
-  // than under the headers. Both rows reserve the scrollbar's width
+  // so they can stay see-through (the page shows through them) while
+  // scrolled events slide under the scroll box's top edge rather than
+  // under the headers. Both rows reserve the scrollbar's width
   // (scrollbar-gutter), so their columns line up.
   return (
     <>
