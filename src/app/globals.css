@@ -226,3 +226,9 @@ html:has([data-popup-open]) body,
 html:has([data-popup-open]) [data-background-scroll] {
   overflow: hidden !important;
 }
+
+/* Their scrollbar's room stays when it hides, so their contents don't jump
+   wider as a popup opens (the thumb is invisible until hovered anyway). */
+[data-background-scroll] {
+  scrollbar-gutter: stable;
+}
