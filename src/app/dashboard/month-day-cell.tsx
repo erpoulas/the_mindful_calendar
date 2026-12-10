@@ -6,7 +6,7 @@ import { useDroppable } from "@dnd-kit/core";
 import type { listCalendarEvents } from "@/lib/calendar-events";
 import { fitEventCount } from "@/lib/calendar-month";
 import { eventColor } from "@/lib/intention-colors";
-import { eventColorStyle, toDayKey } from "./time-grid";
+import { DROP_TARGET_CLASS, eventColorStyle, toDayKey } from "./time-grid";
 import { useWallClockNow } from "./use-wall-clock-now";
 
 /** A saved event or a journal's scheduled time, with where clicking it leads. */
@@ -95,8 +95,8 @@ export function MonthDayCell({
         cellRef.current = node;
       }}
       className={`flex h-full flex-col gap-1 overflow-hidden border-r border-b border-border p-1.5 ${
-        inMonth ? "" : "bg-secondary text-muted-foreground"
-      } ${isOver ? "bg-accent/30" : ""}`}
+        inMonth ? "" : "text-muted-foreground"
+      } ${isOver ? DROP_TARGET_CLASS : inMonth ? "" : "bg-secondary"}`}
     >
       <Link
         ref={dayNumberRef}

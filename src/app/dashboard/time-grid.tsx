@@ -12,6 +12,8 @@ import { useDroppedPositions } from "./dropped-positions-context";
 import { useWallClockNow } from "./use-wall-clock-now";
 
 export const HOUR_HEIGHT = 48; // px per hour
+/** The day under a dragged event or post-it, in week and month view alike. */
+export const DROP_TARGET_CLASS = "bg-primary/10 ring-2 ring-inset ring-primary/30";
 export const SNAP_MINUTES = 15;
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -181,7 +183,7 @@ function DayColumn({
   return (
     <div
       ref={setNodeRef}
-      className={`relative border-l ${isOver ? "bg-accent/30" : ""}`}
+      className={`relative border-l ${isOver ? DROP_TARGET_CLASS : ""}`}
       style={{ height: HOUR_HEIGHT * 24 }}
     >
       {Array.from({ length: 24 }, (_, hour) => (
