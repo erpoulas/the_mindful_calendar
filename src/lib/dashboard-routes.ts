@@ -43,12 +43,12 @@ export const dashboardRoutes = {
   quickLists: (activeId?: string) => withQuery("/dashboard/quick-lists", { id: activeId }),
   allQuickLists: () => withQuery("/dashboard/quick-lists", { view: "all" }),
 
-  // One screen like Quick Lists: a tab per project, opening the chosen one
-  // (or the first). A new project is a blank page under the tabs, and
-  // finished projects sit on their own "Finished" shelf tab.
+  // One screen like Quick Lists: a tab per project due soonest, opening the
+  // chosen one (or the first). A new project is a blank page under the tabs,
+  // and "More" lists every project, finished ones included.
   projects: (activeId?: string) => withQuery("/dashboard/projects", { id: activeId }),
   newProject: () => withQuery("/dashboard/projects", { view: "new" }),
-  finishedProjects: () => withQuery("/dashboard/projects", { view: "finished" }),
+  allProjects: () => withQuery("/dashboard/projects", { view: "all" }),
 
   intentions: () => "/dashboard/intentions",
   intention: (id: string) => withQuery("/dashboard/intentions", { view: "detail", id }),

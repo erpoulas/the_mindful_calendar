@@ -7,7 +7,7 @@ export default async function ProjectsPanel({ searchParams }: PageProps<"/dashbo
   return (
     <ProjectsView
       activeId={stringParam(query.id)}
-      show={view === "new" || view === "finished" ? view : "project"}
+      show={view === "new" || view === "all" ? view : "project"}
     />
   );
 }

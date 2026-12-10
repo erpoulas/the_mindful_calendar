@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dueDateFromInput, dueDateInputValue, formatDueDate } from "@/lib/project-due-date";
+import { dueDateFromInput, dueDateInputValue, formatDueDate, sortByDueSoonest } from "@/lib/project-due-date";
 
 describe("project due dates", () => {
   it("shows the stored day itself, whatever the viewer's time zone", () => {
@@ -18,5 +18,19 @@ describe("project due dates", () => {
     expect(dueDateFromInput("")).toBeNull();
     expect(dueDateFromInput("  ")).toBeNull();
     expect(dueDateFromInput("not a date")).toBeNull();
+  });
+});
+
+describe("sortByDueSoonest", () => {
+  it("puts the nearest due date first, then ones with no date, oldest first", () => {
+    const at = (day: number) => new Date(`2026-12-${String(day).padStart(2, "0")}T00:00:00Z`);
+    const projects = [
+      { id: "none-new", dueDate: null, createdAt: at(5) },
+      { id: "late", dueDate: at(30), createdAt: at(1) },
+      { id: "none-old", dueDate: null, createdAt: at(2) },
+      { id: "soon", dueDate: at(12), createdAt: at(3) },
+    ];
+
+    expect(sortByDueSoonest(projects).map((p) => p.id)).toEqual(["soon", "late", "none-old", "none-new"]);
   });
 });

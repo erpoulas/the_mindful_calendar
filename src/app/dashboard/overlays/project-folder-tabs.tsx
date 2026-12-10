@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Trophy } from "lucide-react";
+import { Plus } from "lucide-react";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
 
 // Manila folder tabs along the top of the sheet, like a filing folder: the
@@ -19,7 +19,7 @@ function folderTabClassName(open: boolean) {
  * A tiny ring that fills as a project's tasks get ticked off. Decorative:
  * the tab's hover text says the same in words.
  */
-function ProgressRing({ done, total }: { done: number; total: number }) {
+export function ProgressRing({ done, total }: { done: number; total: number }) {
   const percent = Math.round((done / total) * 100);
   return (
     <svg viewBox="0 0 16 16" className="size-3.5 shrink-0 -rotate-90" aria-hidden data-progress-ring={percent}>
@@ -40,26 +40,25 @@ function ProgressRing({ done, total }: { done: number; total: number }) {
   );
 }
 
-export type FolderTabsOpen = { kind: "project"; id: string } | { kind: "new" } | { kind: "finished" } | null;
+export type FolderTabsOpen = { kind: "project"; id: string } | { kind: "new" } | { kind: "all" } | null;
 
 /**
- * One tab per project still in progress, a "+" tab for a new one, and a
- * "Finished" tab at the far end holding the completed projects, so they
- * stop crowding the active ones. Each tab is one click, with nothing in
- * between.
+ * A tab for each project shown (the few due soonest), a "More" tab for the
+ * page listing every project, finished ones too, and a "+" for a new one.
+ * Each tab is one click, with nothing in between.
  */
 export function ProjectFolderTabs({
-  activeProjects,
-  finishedCount,
+  projects,
+  showMore,
   open,
 }: {
-  activeProjects: { id: string; title: string; tasksDone: number; tasksTotal: number }[];
-  finishedCount: number;
+  projects: { id: string; title: string; tasksDone: number; tasksTotal: number }[];
+  showMore: boolean;
   open: FolderTabsOpen;
 }) {
   return (
     <nav aria-label="Projects" className="flex flex-wrap items-end gap-x-0.5 border-b border-amber-900/15">
-      {activeProjects.map((project) => {
+      {projects.map((project) => {
         const isOpen = open?.kind === "project" && open.id === project.id;
         return (
           <Link
@@ -81,6 +80,16 @@ export function ProjectFolderTabs({
           </Link>
         );
       })}
+      {showMore && (
+        <Link
+          href={dashboardRoutes.allProjects()}
+          prefetch
+          aria-current={open?.kind === "all" ? "page" : undefined}
+          className={folderTabClassName(open?.kind === "all")}
+        >
+          More
+        </Link>
+      )}
       <Link
         href={dashboardRoutes.newProject()}
         prefetch
@@ -91,18 +100,6 @@ export function ProjectFolderTabs({
       >
         <Plus className="size-4" aria-hidden />
       </Link>
-      {finishedCount > 0 && (
-        <Link
-          href={dashboardRoutes.finishedProjects()}
-          prefetch
-          aria-current={open?.kind === "finished" ? "page" : undefined}
-          className={`${folderTabClassName(open?.kind === "finished")} ml-auto`}
-        >
-          <Trophy className="size-3.5" aria-hidden />
-          Finished
-          <span className="text-xs text-muted-foreground">{finishedCount}</span>
-        </Link>
-      )}
     </nav>
   );
 }

@@ -7,11 +7,17 @@ export const RECENT_TAB_COUNT = 3;
  * order they were made, so tapping between tabs never reorders them.
  */
 export function pickRecentTabs<T extends { id: string; createdAt: Date }>(recentFirst: T[], activeId: string | undefined) {
-  const active = recentFirst.find((item) => item.id === activeId);
-  const others = recentFirst.filter((item) => item !== active);
-  const picked = [...(active ? [active] : []), ...others].slice(0, RECENT_TAB_COUNT);
-  return {
-    tabs: picked.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()),
-    hasMore: recentFirst.length > RECENT_TAB_COUNT,
-  };
+  const { tabs, hasMore } = pickTabs(recentFirst, activeId);
+  return { tabs: tabs.sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime()), hasMore };
+}
+
+/**
+ * The first few in the order given (projects: due soonest), with the open
+ * one taking the last tab when it isn't among them, so it always shows.
+ */
+export function pickTabs<T extends { id: string }>(ordered: T[], activeId: string | undefined) {
+  const first = ordered.slice(0, RECENT_TAB_COUNT);
+  const active = ordered.find((item) => item.id === activeId);
+  const tabs = !active || first.includes(active) ? first : [...first.slice(0, RECENT_TAB_COUNT - 1), active];
+  return { tabs, hasMore: ordered.length > RECENT_TAB_COUNT };
 }

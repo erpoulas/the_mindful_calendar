@@ -28,3 +28,13 @@ export function dueDateFromInput(value: string) {
   const date = new Date(`${trimmed}T00:00:00Z`);
   return Number.isNaN(date.getTime()) ? null : date;
 }
+
+/** Nearest due date first; projects with none go last, oldest first. */
+export function sortByDueSoonest<T extends { dueDate: Date | null; createdAt: Date }>(projects: T[]) {
+  const noDate = Number.POSITIVE_INFINITY;
+  return projects.toSorted(
+    (a, b) =>
+      (a.dueDate?.getTime() ?? noDate) - (b.dueDate?.getTime() ?? noDate) ||
+      a.createdAt.getTime() - b.createdAt.getTime(),
+  );
+}

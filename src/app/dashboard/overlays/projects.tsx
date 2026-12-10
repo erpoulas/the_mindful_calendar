@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Flag, Trophy } from "lucide-react";
 import {
@@ -21,7 +20,7 @@ import { getCurrentUserId } from "@/lib/auth";
 import { getWeekRange } from "@/lib/calendar-week";
 import { calendarEventHref, dashboardRoutes } from "@/lib/dashboard-routes";
 import { findIntentionColor } from "@/lib/intention-colors";
-import { dueDateInputValue, formatDueDate } from "@/lib/project-due-date";
+import { dueDateInputValue, formatDueDate, sortByDueSoonest } from "@/lib/project-due-date";
 import {
   describeLastWorked,
   describeSession,
@@ -38,13 +37,15 @@ import {
   storedSettings,
   storedTimezone,
 } from "@/lib/stored-reads";
+import { pickTabs, RECENT_TAB_COUNT } from "@/lib/recent-tabs";
 import { toWallClockDate } from "@/lib/wall-clock";
+import { AllProjects } from "./all-projects";
 import { Checklist } from "./checklist";
 import { EditableName } from "./editable-name";
 import { ProjectIntentionChips, type IntentionChoice } from "./intention-chips";
 import { ScheduleIconLink, StartNowButton } from "./item-actions";
 import { NewProjectForm } from "./new-project-form";
-import { pageHeadingClassName, softCardLinkClassName } from "./photo-page-styles";
+import { pageHeadingClassName } from "./photo-page-styles";
 import { PopupEmptyState } from "./popup-empty-state";
 import { ProjectDueDate } from "./project-due-date";
 import { type FolderTabsOpen, ProjectFolderTabs } from "./project-folder-tabs";
@@ -96,7 +97,7 @@ function finishedSummary(
 
 /**
  * The Project Tracker on one screen, styled as a manila folder: a folder
- * tab per project in progress (plus "+" and a "Finished" shelf), and the
+ * tab for each of the projects due soonest (plus "More" and "+"), and the
  * open project as the page. Where a quick list is a scratchpad, a project is
  * a journey toward a finish line, so the page leads with the end goal, then
  * how far along it is (tasks done, time put in from its calendar sessions,
@@ -108,8 +109,8 @@ export async function ProjectsView({
   show = "project",
 }: {
   activeId?: string;
-  /** A project (the picked or first one), a blank new one, or the Finished shelf. */
-  show?: "project" | "new" | "finished";
+  /** A project (the picked or first one), a blank new one, or every project. */
+  show?: "project" | "new" | "all";
 }) {
   const userId = await getCurrentUserId();
   const wantsProject = show === "project";
@@ -123,7 +124,7 @@ export async function ProjectsView({
     storedSettings(userId),
     wantsProject && activeId ? storedProjectDetail(userId, activeId) : null,
   ]);
-  const activeProjects = projects.filter((saved) => saved.status !== "COMPLETED");
+  const activeProjects = sortByDueSoonest(projects.filter((saved) => saved.status !== "COMPLETED"));
   const finishedProjects = projects.filter((saved) => saved.status === "COMPLETED");
   const firstId = activeProjects[0]?.id;
   const project = !wantsProject
@@ -143,8 +144,8 @@ export async function ProjectsView({
   const open: FolderTabsOpen =
     show === "new"
       ? { kind: "new" }
-      : show === "finished" || project?.status === "COMPLETED"
-        ? { kind: "finished" }
+      : show === "all" || project?.status === "COMPLETED"
+        ? { kind: "all" }
         : project
           ? { kind: "project", id: project.id }
           : null;
@@ -158,29 +159,36 @@ export async function ProjectsView({
   return (
     <div className="flex flex-col gap-5">
       <ProjectFolderTabs
-        activeProjects={activeProjects}
-        finishedCount={finishedProjects.length}
+        projects={pickTabs(activeProjects, project?.id).tabs}
+        showMore={activeProjects.length > RECENT_TAB_COUNT || finishedProjects.length > 0}
         open={open}
       />
 
       {show === "new" && <NewProjectForm intentions={intentionChoices} createAction={createProjectAction} />}
 
-      {show === "finished" && (
-        <FinishedShelf
-          // Newest finish first.
-          projects={finishedProjects
-            .toSorted((a, b) => (b.completedAt?.getTime() ?? 0) - (a.completedAt?.getTime() ?? 0))
-            .map((finished) => ({
-            id: finished.id,
-            title: finished.title,
-            endGoal: finished.endGoal,
-            summary: finishedSummary(
-              finished,
-              timeFor(finished.id, sessions, clock).totalMinutes,
-              finished.tasksDone,
-              timeZone,
-            ),
+      {show === "all" && (
+        <AllProjects
+          active={activeProjects.map((saved) => ({
+            id: saved.id,
+            title: saved.title,
+            tasksDone: saved.tasksDone,
+            tasksTotal: saved.tasksTotal,
+            due: saved.dueDate ? formatDueDate(saved.dueDate) : null,
           }))}
+          // Newest finish first.
+          finished={finishedProjects
+            .toSorted((a, b) => (b.completedAt?.getTime() ?? 0) - (a.completedAt?.getTime() ?? 0))
+            .map((saved) => ({
+              id: saved.id,
+              title: saved.title,
+              endGoal: saved.endGoal,
+              summary: finishedSummary(
+                saved,
+                timeFor(saved.id, sessions, clock).totalMinutes,
+                saved.tasksDone,
+                timeZone,
+              ),
+            }))}
         />
       )}
 
@@ -392,35 +400,5 @@ function ProgressStrip({
       )}
       <span>{parts.join(" · ")}</span>
     </div>
-  );
-}
-
-/** The finished projects, each a card to open it again. */
-function FinishedShelf({
-  projects,
-}: {
-  projects: { id: string; title: string; endGoal: string; summary: string }[];
-}) {
-  if (projects.length === 0) {
-    return <PopupEmptyState message="Finished projects land here, with what it took to get there." />;
-  }
-  return (
-    <ul className="flex flex-col gap-2.5">
-      {projects.map((project) => (
-        <li key={project.id}>
-          <Link href={dashboardRoutes.projects(project.id)} prefetch className={`${softCardLinkClassName} px-4 py-3`}>
-            <p className="font-heading text-xl tracking-wide uppercase">{project.title}</p>
-            <p className="flex items-start gap-1.5 text-sm">
-              <Flag className="mt-0.5 size-3.5 shrink-0 text-amber-600" aria-hidden />
-              {project.endGoal}
-            </p>
-            <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
-              <Trophy className="size-3 shrink-0 text-amber-600" aria-hidden />
-              {project.summary}
-            </p>
-          </Link>
-        </li>
-      ))}
-    </ul>
   );
 }

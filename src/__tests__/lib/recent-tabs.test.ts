@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickRecentTabs } from "@/lib/recent-tabs";
+import { pickRecentTabs, pickTabs } from "@/lib/recent-tabs";
 
 // Most recently opened first, as the database returns them.
 const at = (day: number) => new Date(`2026-12-${String(day).padStart(2, "0")}`);
@@ -34,5 +34,13 @@ describe("pickRecentTabs", () => {
 
   it("handles no lists", () => {
     expect(pickRecentTabs([], undefined)).toEqual({ tabs: [], hasMore: false });
+  });
+});
+
+describe("pickTabs", () => {
+  it("shows the first 3 in the order given, swapping in the open one for the last", () => {
+    expect(pickTabs(LISTS, "e").tabs.map((t) => t.id)).toEqual(["e", "c", "a"]);
+    expect(pickTabs(LISTS, "b").tabs.map((t) => t.id)).toEqual(["e", "c", "b"]);
+    expect(pickTabs(LISTS, "b").hasMore).toBe(true);
   });
 });
