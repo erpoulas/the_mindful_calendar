@@ -105,6 +105,13 @@ export type PanelArt = {
    * outside it.
    */
   stretchRows?: { top: number; bottom: number };
+  /**
+   * Center popups: on phones the popup fills the screen and scrolls as one
+   * page, and this strip, cut from the photo `top`% down and `height`% tall,
+   * repeats from there to the page's bottom (stretching would bend the ruled
+   * lines). On lined art make it a whole number of lines tall.
+   */
+  repeatRows?: { src: string; top: number; height: number };
   /** The photo's plain colour, behind a phone page (see stretchRows). */
   backgroundColor?: string;
   /**
@@ -129,7 +136,31 @@ function rowOffset(art: PanelArt, size: "side" | "center", percent: number) {
 
 /** Whether the popup becomes a full-screen page on phones (see PHONE_PAGE_POPUP). */
 function isPhonePage(art: PanelArt, size: "side" | "center") {
-  return size === "center" && Boolean(art.stretchRows || art.backdrop);
+  return size === "center" && Boolean(art.stretchRows || art.backdrop || art.repeatRows);
+}
+
+// Tiled down a phone page below the photo's own copy of the strip, which it covers.
+function RepeatingArt({ art }: { art: PanelArt }) {
+  const strip = art.repeatRows!;
+  const { props } = getImageProps({
+    src: strip.src,
+    alt: "",
+    width: art.width,
+    height: Math.round((art.height * strip.height) / 100),
+  });
+  return (
+    <div
+      data-repeating-art
+      aria-hidden
+      className="pointer-events-none absolute bottom-0 left-0 w-(--art-w) bg-size-[100%_var(--strip-h)] sm:hidden"
+      style={{
+        top: `calc(var(--art-h) * ${strip.top / 100})`,
+        backgroundImage: `url("${props.src}")`,
+        backgroundRepeat: "repeat-y",
+        ["--strip-h" as string]: `calc(var(--art-h) * ${strip.height / 100})`,
+      }}
+    />
+  );
 }
 
 // A CSS border image, so only the middle band stretches.
@@ -190,7 +221,8 @@ function paperStyle(art: PanelArt, size: "side" | "center"): React.CSSProperties
     ...(isPhonePage(art, size) && {
       ["--paper-top" as string]: edges.top,
       ["--paper-right" as string]: edges.right,
-      ["--paper-bottom" as string]: edges.bottom,
+      // Lined paper: two blank lines below the last row, clear of an iPhone's home bar.
+      ["--paper-bottom" as string]: art.ruledLines ? `calc(${edges.bottom} + var(--paper-line) * 2)` : edges.bottom,
       ["--paper-left" as string]: edges.left,
     }),
     ...paperLineStyle(art),
@@ -201,19 +233,15 @@ function paperStyle(art: PanelArt, size: "side" | "center"): React.CSSProperties
 const PAPER_TEXT_PER_LINE = 0.375;
 
 /**
- * The --paper-line and --paper-text variables for lined art. The paper area
- * is a size container, so 100cqh is its height, which is a known share of
- * the photo's. (Its children use them: an element's own cqh would measure
- * the container around it, not itself.) On a small screen the text stops
- * shrinking at 14px so it stays readable.
+ * The --paper-line and --paper-text variables for lined art, measured from
+ * the photo's height (--art-h), since a phone page's paper grows. On a small
+ * screen the text stops shrinking at 14px so it stays readable.
  */
 function paperLineStyle(art: PanelArt): React.CSSProperties {
   if (!art.ruledLines) return {};
-  const paperHeight = 100 - art.paperArea.top - art.paperArea.bottom;
   return {
-    containerType: "size",
     paddingBlock: 0,
-    ["--paper-line" as string]: `calc(100cqh * ${art.ruledLines.spacing / paperHeight})`,
+    ["--paper-line" as string]: `calc(var(--art-h) * ${art.ruledLines.spacing / 100})`,
     ["--paper-text" as string]: `max(14px, calc(var(--paper-line) * ${PAPER_TEXT_PER_LINE}))`,
   };
 }
@@ -323,6 +351,7 @@ export function Sheet({
                 ) : backgroundImage.stretchRows && phonePage ? (
                   <StretchingArt art={backgroundImage} />
                 ) : (
+                  <>
                   <Image
                     src={backgroundImage.src!}
                     alt=""
@@ -333,9 +362,16 @@ export function Sheet({
                     // popup opens instead of lazily, or it pops in afterwards.
                     loading="eager"
                     fetchPriority="high"
-                    className={cn("pointer-events-none", IMAGE_CLASSES[size])}
-                    style={{ width: imageWidth(backgroundImage, size) }}
+                    className={cn(
+                      "pointer-events-none",
+                      IMAGE_CLASSES[size],
+                      // At the page's top, behind the paper's margins.
+                      phonePage && "max-sm:absolute max-sm:inset-x-0 max-sm:top-0",
+                    )}
+                    style={{ width: "var(--art-w)" }}
                   />
+                  {phonePage && backgroundImage.repeatRows && <RepeatingArt art={backgroundImage} />}
+                  </>
                 )}
                 {backgroundImage.headerAt && (
                   <div

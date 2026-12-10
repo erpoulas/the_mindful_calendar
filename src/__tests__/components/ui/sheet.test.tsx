@@ -186,6 +186,59 @@ describe("Sheet with drawn art", () => {
   });
 });
 
+describe("Sheet with lined art whose rows repeat on phones", () => {
+  const LINED_ART = {
+    src: "/panel-art/quick-notes-pop-up.png",
+    width: 614,
+    height: 996,
+    paperArea: { top: 15, right: 4, bottom: 0.4, left: 13 },
+    ruledLines: { spacing: 5 },
+    repeatRows: { src: "/panel-art/quick-notes-repeat.png", top: 45, height: 40 },
+  };
+
+  async function renderLined() {
+    const view = render(
+      <Sheet open onOpenChange={() => {}} title="Quick Lists" size="center" backgroundImage={LINED_ART}>
+        <p>List</p>
+      </Sheet>,
+    );
+    const paper = (await screen.findByText("List")).closest<HTMLElement>(".overflow-y-auto")!;
+    return { ...view, paper, popup: view.baseElement.querySelector<HTMLElement>("[role=dialog]")! };
+  }
+
+  it("fills a phone's screen and scrolls as one page, the paper growing with the list", async () => {
+    const { popup, paper } = await renderLined();
+
+    expect(popup).toHaveClass("max-sm:fixed", "max-sm:inset-0", "max-sm:overflow-y-auto");
+    expect(paper).toHaveClass("max-sm:static", "max-sm:overflow-visible");
+    // The photo stays at the top, out of the way of the paper's margins.
+    expect(popup.querySelector("img")).toHaveClass("max-sm:absolute");
+  });
+
+  it("repeats the strip down a phone page from where it was cut, a whole strip tall each time", async () => {
+    const { popup } = await renderLined();
+
+    const strip = popup.querySelector<HTMLElement>("[data-repeating-art]")!;
+    expect(strip).toHaveClass("sm:hidden", "absolute");
+    expect(strip.style.top).toBe("calc(var(--art-h) * 0.45)");
+    expect(strip.style.backgroundImage).toContain("quick-notes-repeat.png");
+    expect(strip.style.backgroundRepeat).toBe("repeat-y");
+    expect(strip.style.getPropertyValue("--strip-h")).toBe("calc(var(--art-h) * 0.4)");
+  });
+
+  it("measures the lines from the photo's height, not the paper's, which grows on phones", async () => {
+    const { paper } = await renderLined();
+
+    expect(paper.style.getPropertyValue("--paper-line")).toBe("calc(var(--art-h) * 0.05)");
+  });
+
+  it("leaves two blank lines below the last row on a phone page, clear of the iPhone's home bar", async () => {
+    const { paper } = await renderLined();
+
+    expect(paper.style.getPropertyValue("--paper-bottom")).toBe("calc(calc(var(--art-h) * 0.004) + var(--paper-line) * 2)");
+  });
+});
+
 describe("Sheet with art whose middle stretches on phones", () => {
   const MENU_ART = {
     src: "/panel-art/dopamine-menu-card.png",
