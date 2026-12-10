@@ -145,6 +145,24 @@ Sections follow the build order in [project-summary.md](./project-summary.md).
 - [x] Stored server results and preloaded popups: keep each feature's query results per user and throw away only that feature's copy when it changes, then preload every popup's first screen (done: 60dcf1a, df2bafb)
 - [x] Instant clicks in popups: ticks, adds, deletes and project status changes show on screen at once and save in the background, undoing themselves if the save fails; top loading bar removed (done: 1421f13, 33c4b4a)
 
+## Instant app (browser data store, background saves)
+Make every screen show up at once and save in the background, like Google Calendar. The design and the reasons are in project-summary.md, "Instant app plan". Do these in order; the popup tasks can run in parallel once the groundwork is done.
+- [ ] Measure first: time the main clicks (open each popup, flip weeks, switch week/month, create, edit and drag an event, add and tick list items, save a journal page) on the deployed app, note which ones wait on the server and why, and record the numbers in project-summary.md as the baseline to beat (requested 2026-12-09)
+- [ ] Groundwork: add TanStack Query (one shared store for the dashboard) and a standard way to build a feature's endpoints as Route Handlers that check the signed-in user, call the existing `src/lib/` functions and validate with the feature's Zod schemas; with tests and a short how-to in AGENTS.md (requested 2026-12-09)
+- [ ] Calendar on the browser store: load the surrounding weeks of events at startup and keep neighbouring weeks preloaded, so flipping weeks and switching week/month read from the store; dragging and the New/Edit event form save in the background with undo. Keep Google sync working (requested 2026-12-09)
+- [ ] Affirmations popup and sidebar card on the browser store, saving in the background (requested 2026-12-09)
+- [ ] Quick Lists popup on the browser store, saving in the background (requested 2026-12-09)
+- [ ] Dopamine menu popup on the browser store, saving in the background (requested 2026-12-09)
+- [ ] Journals popup on the browser store, saving in the background (requested 2026-12-09)
+- [ ] Project Tracker popup on the browser store, saving in the background (requested 2026-12-09)
+- [ ] Intentions popup on the browser store, saving in the background (requested 2026-12-09)
+- [ ] Post-its on the browser store, saving in the background (requested 2026-12-09)
+- [ ] Account settings on the browser store, saving in the background (requested 2026-12-09)
+- [ ] Remember between visits: save the store to the browser's disk (TanStack Query's IndexedDB add-on) so the app opens instantly, then refreshes quietly (requested 2026-12-09)
+- [ ] Clean up and re-document: remove server actions and stored reads nothing uses any more, rewrite AGENTS.md's popup, "Stored results" and server-action rules for the new way, and measure again against the baseline (requested 2026-12-09)
+- [ ] Optional: live updates from the user's other devices (Supabase Realtime) and offline use (requested 2026-12-09)
+- [ ] Later, optional: phone app. Capacitor first (wraps this web app; keeps the custom look; polish: switch off web give-aways, 16px+ text boxes, notch and home-bar spacing, haptics). If its motion feels off after daily use, React Native (Expo) instead: truly native feel, reuses the endpoints, store, Zod rules and types but rebuilds every screen. Not Swift. Widgets need a small SwiftUI piece either way (requested 2026-12-09)
+
 ## Sign-in polish
 - [x] Password preview: a show/hide (eye) toggle on password fields (done: 7cb694b)
 - [x] Password requirements list on sign up, each one checked off live as the password meets it (done: c43821e)

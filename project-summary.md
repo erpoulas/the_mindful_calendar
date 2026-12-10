@@ -123,3 +123,31 @@ Workout Library (YouTube API integration), Meal Planning (reuses Workout Library
 - **Drag-and-drop:** dnd-kit
 - **Media storage:** Cloudinary or Supabase Storage (for journal photo/video attachments)
 - **Video:** YouTube iframe API for workout clips — no self-hosted video storage needed
+
+---
+
+## Instant app plan (decided 2026-12-09)
+
+**Goal:** every screen shows up immediately and saves happen in the background, the way Google Calendar or the iPhone's Notes app works, so the user never waits on the database. Tasks are in TASKS.md under "Instant app".
+
+**Why the app waits today:** Next.js builds each screen on the server, which reads the database, then sends it back. Stored results and preloading hide much of that, and many popup edits already show at once and save in the background, but the calendar's event form and a few other saves still wait for the server, anything not preloaded needs a round trip, and Next runs a tab's server actions one at a time, so quick saves queue up.
+
+**How it will work instead (like Google Calendar):**
+1. A **data store in the browser** holds the user's data (the surrounding weeks of events, intentions, projects, lists...), loaded in bulk at startup.
+2. **Screens read from that store**, so flipping weeks or opening a popup needs no network trip.
+3. A **background sync layer** saves edits (shown at once, retried, undone with a message if they truly fail), refreshes from the server now and then and when the tab comes back, and keeps the store on disk so the app opens instantly next time.
+
+**Decisions:**
+- **Stay a web app.** Speed comes from where the data lives, not from being native: a native app that asks the server for every screen is just as slow.
+- **TanStack Query** is the browser's data store (caching, background refresh, instant edits with undo, saving to disk via IndexedDB). A sync engine (PowerSync, ElectricSQL, Zero) was considered and set aside: it adds new infrastructure and changes the most code. It stays an option if full offline use is wanted later.
+- **Route Handlers (JSON endpoints) replace server actions for saving and loading**, so saves run in parallel. They call the existing `src/lib/` functions unchanged and validate with the same Zod schemas, which the browser also uses before sending.
+- **Convert one feature at a time**, calendar first (the biggest win), so the app keeps working throughout.
+- **No PWA** (home-screen web app): the user doesn't want it.
+
+**Stack changes:** UI (React, Tailwind, shadcn/Base UI, dnd-kit), data access (`src/lib/`, Prisma), database and sign-in (Supabase), Google sync and hosting (Vercel) stay. New: TanStack Query and its save-to-disk add-on. Changing: screens move from Server Components to Client Components reading the store; saving moves from server actions to Route Handlers. Shrinking: the stored-results layer (`stored-reads.ts`, Next's Data Cache). AGENTS.md's popup, stored-results and server-action rules get rewritten to match.
+
+**Phone app, later (optional):** the endpoints and the browser data store are exactly what a phone app needs, so this rework is its groundwork.
+- **Capacitor first:** wraps this same web app in a real App Store app. Reuses nearly all the code and keeps the custom look (glass, art, handwriting) exactly. Feels slightly "web" in motion (no real swipe-back, web keyboard and scrolling), so it needs polish: switch off web give-aways (text selection on long-press, tap flash, page bounce), keep text boxes at 16px or more (iPhone zooms in on smaller ones), space around the notch and home bar, add haptics.
+- **React Native (Expo) if that feel isn't good enough:** a truly native app (real scrolling, swipe-back, native-thread animations, real text fields, menus and date pickers) in the same TypeScript and React. Reuses the endpoints, TanStack Query, Zod rules and types, but rebuilds every screen: the drag-and-drop calendar (dnd-kit is web-only) and the glass, gradient and mask effects (native add-ons such as Expo's blur and gradient components) need redoing.
+- **Not Swift:** it would mean a second, separate codebase for Apple devices only, with the website maintained apart.
+- Home-screen widgets need a small Swift (SwiftUI) piece either way.
