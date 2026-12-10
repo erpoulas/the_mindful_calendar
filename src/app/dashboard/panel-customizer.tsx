@@ -47,10 +47,12 @@ export function PanelList({
 export function SortablePanel({
   panelKey,
   isDesktopIcon = false,
+  className = "",
   children,
 }: {
   panelKey: string;
   isDesktopIcon?: boolean;
+  className?: string;
   children: React.ReactNode;
 }) {
   const { isCustomizing } = useDashboardCustomization();
@@ -84,6 +86,7 @@ export function SortablePanel({
         isCustomizing
           ? `touch-manipulation select-none [-webkit-touch-callout:none] ${isDragging ? "cursor-grabbing opacity-40" : "cursor-grab"}`
           : "",
+        className,
       ].join(" ")}
     >
       {children}

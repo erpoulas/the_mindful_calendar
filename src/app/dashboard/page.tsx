@@ -220,8 +220,9 @@ export default async function DashboardPage({
     );
   }
 
+  const affirmationPanel = <AffirmationPanel affirmation={affirmation} />;
   const panelComponents: Record<string, React.ReactNode> = {
-    affirmation: <AffirmationPanel affirmation={affirmation} />,
+    affirmation: affirmationPanel,
     projects: <ProjectsPanel />,
     quicklist: <QuickListPanel />,
     journal: <JournalPanel />,
@@ -285,12 +286,15 @@ export default async function DashboardPage({
                   key={key}
                   panelKey={key}
                   isDesktopIcon={DESKTOP_ICON_PANEL_KEYS.includes(key)}
+                  // Phones show today's affirmation above the calendar instead.
+                  className={key === "affirmation" ? "max-lg:hidden" : ""}
                 >
                   {panelComponents[key]}
                 </SortablePanel>
               ))}
             </PanelList>
           }
+          phoneTop={visiblePanelKeys.includes("affirmation") ? affirmationPanel : undefined}
           postIts={<PostItColumn postIts={postIts} capped />}
         >
           <div className="isolate relative flex h-[85svh] flex-col overflow-clip rounded lg:h-auto lg:min-h-0 lg:flex-1">
