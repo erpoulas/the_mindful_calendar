@@ -12,6 +12,9 @@ import { useDroppedPositions } from "./dropped-positions-context";
 import { useWallClockNow } from "./use-wall-clock-now";
 
 export const HOUR_HEIGHT = 48; // px per hour
+// One line of an event's title (11px text at leading-tight, 1.25).
+const EVENT_LINE_HEIGHT = 11 * 1.25;
+
 /** The day under a dragged event or post-it, in week and month view alike. */
 export const DROP_TARGET_CLASS = "bg-primary/10 ring-2 ring-inset ring-primary/30";
 export const SNAP_MINUTES = 15;
@@ -242,6 +245,8 @@ function EventBlock({ event }: { event: TimeGridEvent }) {
     ? (event.endAt.getTime() - event.startAt.getTime()) / (60 * 1000)
     : 30;
   const height = Math.max((durationMinutes / 60) * HOUR_HEIGHT, 18);
+  // As many whole lines of title as the box fits (less a dashed border's 2px).
+  const titleLines = Math.max(1, Math.floor((height - 2) / EVENT_LINE_HEIGHT));
 
   const style: CSSProperties = {
     top,
@@ -269,7 +274,13 @@ function EventBlock({ event }: { event: TimeGridEvent }) {
     >
       <Link
         href={event.href}
-        className="block h-full truncate"
+        // One line ends in "…"; taller boxes wrap and put the "…" on their last whole line.
+        className={`h-full ${titleLines === 1 ? "block truncate" : "wrap-anywhere"}`}
+        style={
+          titleLines === 1
+            ? undefined
+            : { display: "-webkit-box", WebkitBoxOrient: "vertical", WebkitLineClamp: titleLines, overflow: "hidden" }
+        }
         draggable={false}
       >
         {event.title}
