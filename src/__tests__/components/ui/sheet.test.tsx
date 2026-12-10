@@ -31,6 +31,18 @@ describe("Sheet freezing the page behind it", () => {
     await screen.findByText("Settings");
     expect(baseElement.querySelector("[role=dialog][data-popup-open]")).not.toBeNull();
   });
+
+  it("pins the page while open and lets go when it closes", async () => {
+    const { unmount } = render(
+      <Sheet open onOpenChange={() => {}} title="Account settings">
+        <p>Settings</p>
+      </Sheet>,
+    );
+    await screen.findByText("Settings");
+    expect(document.body.style.position).toBe("fixed");
+    unmount();
+    expect(document.body.style.position).toBe("");
+  });
 });
 
 describe("Sheet with panel art", () => {

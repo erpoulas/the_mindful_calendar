@@ -1,7 +1,9 @@
 "use client";
 
+import { useEffect } from "react";
 import Image, { getImageProps } from "next/image";
 import { Drawer } from "@base-ui/react/drawer";
+import { freezePage } from "@/lib/freeze-page";
 import { cn } from "@/lib/utils";
 
 const VIEWPORT_CLASSES = {
@@ -230,6 +232,9 @@ export function Sheet({
   // and the backdrop, a swipe or Escape still do too.
   const lined = Boolean(imageBacked && backgroundImage.ruledLines);
   const stretching = Boolean(imageBacked && stretches(backgroundImage, size));
+
+  // Only the popup scrolls while it's open (globals.css also hides the scrollbars behind).
+  useEffect(() => (open ? freezePage() : undefined), [open]);
 
   // The photo already carries its own visual identity (folder, notebook,
   // clipboard), so photo-backed popups skip the redundant heading text.
