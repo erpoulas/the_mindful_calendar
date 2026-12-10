@@ -183,7 +183,7 @@ function DayColumn({
   /** Wall-clock "now" when this column is today, otherwise null. */
   now: Date | null;
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: dayKey });
+  const { setNodeRef, isOver } = useDroppable({ id: dayKey, data: { type: "day" } });
 
   return (
     <div

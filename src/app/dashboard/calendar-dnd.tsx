@@ -7,9 +7,11 @@ import {
   DndContext,
   DragOverlay,
   MouseSensor,
+  pointerWithin,
   TouchSensor,
   useSensor,
   useSensors,
+  type CollisionDetection,
   type DragEndEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
@@ -27,6 +29,35 @@ import {
   minutesSinceMidnightUTC,
   type TimeGridEvent,
 } from "./time-grid";
+
+// Picks what a drag would land on. Each kind of item only considers the
+// targets it can use: panels swap with panels, events land on days, and
+// post-its land on a day (to make an event) or another post-it (to reorder).
+// Among those, the one under the pointer or finger wins. Picking the nearest
+// middle instead (closestCenter alone) let a neighbouring post-it beat the
+// tall day column the finger was actually over, mostly on phones. When the
+// pointer is over none of them, a post-it falls back to the nearest post-it,
+// so only a drop right on the calendar makes an event.
+const pickDropTarget: CollisionDetection = (args) => {
+  const draggedType = args.active.data.current?.type;
+  function scopedTo(types: string[]) {
+    return {
+      ...args,
+      droppableContainers: args.droppableContainers.filter((container) =>
+        types.includes(container.data.current?.type),
+      ),
+    };
+  }
+
+  if (draggedType === "panel") return closestCenter(scopedTo(["panel"]));
+  if (draggedType === "event") {
+    const days = scopedTo(["day"]);
+    const underPointer = pointerWithin(days);
+    return underPointer.length > 0 ? underPointer : closestCenter(days);
+  }
+  const underPointer = pointerWithin(scopedTo(["day", "postit"]));
+  return underPointer.length > 0 ? underPointer : closestCenter(scopedTo(["postit"]));
+};
 
 export function CalendarDndProvider({
   events,
@@ -178,7 +209,7 @@ export function CalendarDndProvider({
       // Without it they come from a counter that keeps counting on the server.
       id="calendar-dnd"
       sensors={sensors}
-      collisionDetection={closestCenter}
+      collisionDetection={pickDropTarget}
       onDragStart={handleDragStart}
       onDragEnd={handleDragEnd}
       onDragCancel={() => {

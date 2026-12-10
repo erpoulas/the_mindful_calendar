@@ -82,7 +82,7 @@ export function MonthDayCell({
   weekStartHref: string;
   events: MonthEvent[];
 }) {
-  const { setNodeRef, isOver } = useDroppable({ id: dayKey });
+  const { setNodeRef, isOver } = useDroppable({ id: dayKey, data: { type: "day" } });
   const { cellRef, dayNumberRef, shownCount } = useEventsThatFit(events.length);
   const overflow = events.length - shownCount;
   const now = useWallClockNow();
