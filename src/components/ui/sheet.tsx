@@ -106,6 +106,8 @@ export type PanelArt = {
   stretchRows?: { top: number; bottom: number };
   /** The photo's plain colour, behind a phone page (see stretchRows). */
   backgroundColor?: string;
+  /** A phone page's photo width, in % of the screen (default 100); wider lets a see-through edge fall off it. */
+  phoneWidth?: number;
   /** What scrolls off the paper's bottom edge fades out instead of being cut off. */
   fadeBottom?: boolean;
   /** Shows the title in the header, in this style, so it stays put while the paper scrolls. */
@@ -149,6 +151,7 @@ function artSizeStyle(art: PanelArt, size: "side" | "center"): React.CSSProperti
     ["--art-w" as string]: imageWidth(art, size),
     ["--art-h" as string]: `calc(var(--art-w) * ${art.height / art.width})`,
     ...(art.backgroundColor && { ["--art-bg" as string]: art.backgroundColor }),
+    ...(art.phoneWidth && { ["--phone-art-w" as string]: `${art.phoneWidth}vw` }),
   };
 }
 
@@ -157,8 +160,8 @@ function artSizeStyle(art: PanelArt, size: "side" | "center"): React.CSSProperti
 // the page, its margins taken from paperArea. It doesn't bounce past its
 // ends, which would show the page behind.
 const PHONE_PAGE_POPUP =
-  "max-sm:fixed max-sm:inset-0 max-sm:overflow-y-auto max-sm:overscroll-none max-sm:bg-(--art-bg) max-sm:[--art-w:100vw]!";
-const PHONE_PAGE_FRAME = "max-sm:flex max-sm:min-h-full max-sm:flex-col";
+  "max-sm:fixed max-sm:inset-0 max-sm:overflow-x-hidden max-sm:overflow-y-auto max-sm:overscroll-none max-sm:bg-(--art-bg) max-sm:[--art-w:var(--phone-art-w,100vw)]!";
+const PHONE_PAGE_FRAME = "max-sm:flex max-sm:min-h-full max-sm:w-(--art-w) max-sm:flex-col";
 const PHONE_PAGE_PAPER =
   "max-sm:static max-sm:flex-1 max-sm:overflow-visible max-sm:mt-(--paper-top) max-sm:mr-(--paper-right) max-sm:mb-(--paper-bottom) max-sm:ml-(--paper-left)";
 

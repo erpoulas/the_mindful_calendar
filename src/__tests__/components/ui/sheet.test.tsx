@@ -191,6 +191,19 @@ describe("Sheet with art whose middle stretches on phones", () => {
     expect(paper).toHaveClass("max-sm:static", "max-sm:overflow-visible");
   });
 
+  it("can draw the photo wider than a phone, so a see-through edge falls off the screen without scrolling sideways", async () => {
+    const { baseElement } = render(
+      <Sheet open onOpenChange={() => {}} title="Dopamine Menu" size="center" backgroundImage={{ ...MENU_ART, phoneWidth: 109 }}>
+        <p>Menu</p>
+      </Sheet>,
+    );
+    await screen.findByText("Menu");
+
+    const popup = baseElement.querySelector<HTMLElement>("[role=dialog]")!;
+    expect(popup.style.getPropertyValue("--phone-art-w")).toBe("109vw");
+    expect(popup).toHaveClass("max-sm:overflow-x-hidden");
+  });
+
   it("measures the paper and header from the photo's own height, so they stay put when the middle stretches", async () => {
     renderMenu();
 
