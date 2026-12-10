@@ -99,6 +99,7 @@ export function TimeGrid({
         {days.map(({ date, key }) => (
           <div
             key={key}
+            aria-current={key === todayKey ? "date" : undefined}
             className="flex flex-col items-center border-b px-1 pt-2 pb-1 text-center text-xs font-medium text-foreground"
           >
             <span>
@@ -107,7 +108,8 @@ export function TimeGrid({
                 timeZone: "UTC",
               })}
             </span>
-            <span>
+            {/* Today's date in a filled pill, like month view's circle. */}
+            <span className={key === todayKey ? "rounded-full bg-primary px-1.5 text-primary-foreground" : ""}>
               {date.getUTCMonth() + 1}/{date.getUTCDate()}
             </span>
             <AllDayList events={allDayEvents.filter((event) => coversDay(event, key))} />
