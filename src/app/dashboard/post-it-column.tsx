@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { SortableContext, rectSortingStrategy, useSortable } from "@dnd-kit/sortable";
@@ -12,13 +12,71 @@ import {
 } from "@/app/actions/post-its";
 import { TITLE_MAX_LENGTH } from "@/lib/calendar-event-schemas";
 import { sortByOrder } from "@/lib/dropped-positions";
+import { fitPostItCount } from "@/lib/post-it-fit";
 import type { listPostIts } from "@/lib/post-its";
 import { useDroppedPositions } from "./dropped-positions-context";
 
-// How many post-its the permanent column shows before overflowing into the
-// "+N more" pop-out — same fixed-cap approach used for month-grid day cells,
-// rather than giving the column its own scrollbar.
-const VISIBLE_CAP = 5;
+// How many post-its the permanent column shows before the "+N more" pop-out
+// on phones, where the notes sit between the calendar and the sidebar (two
+// rows, with the create card). It's also the count before the laptop column
+// has measured itself.
+const PHONE_CAP = 5;
+// The laptop layout, where the notes get their own full-height side column.
+const SIDE_COLUMN_QUERY = "(min-width: 1024px)";
+// The "+N more" link's line plus the gap above it (text-xs, gap-2), in rem.
+const MORE_LINK_REM = 1.5;
+// Room left for the cards' slight tilt and shadow, so none is clipped.
+const TILT_ALLOWANCE_PX = 4;
+
+/**
+ * On a laptop, how many post-its fill the side column's height in whole
+ * rows; re-measured when the window or the column changes size. On phones
+ * the column isn't height-limited, so it stays at PHONE_CAP.
+ */
+function usePostItsThatFit(postItCount: number, enabled: boolean) {
+  const columnRef = useRef<HTMLDivElement | null>(null);
+  const notesRef = useRef<HTMLDivElement | null>(null);
+  const [fitCount, setFitCount] = useState<number | null>(null);
+
+  useLayoutEffect(() => {
+    const column = columnRef.current;
+    const notes = notesRef.current;
+    if (!enabled || !column || !notes) return;
+    const sideColumn = window.matchMedia(SIDE_COLUMN_QUERY);
+
+    function measure() {
+      // The create card comes first, and every note card is the same size.
+      const card = notes!.firstElementChild as HTMLElement | null;
+      if (!sideColumn.matches || !card) {
+        setFitCount(null);
+        return;
+      }
+      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+      setFitCount(
+        fitPostItCount({
+          width: notes!.clientWidth,
+          height: column!.clientHeight - TILT_ALLOWANCE_PX,
+          cardWidth: card.offsetWidth,
+          cardHeight: card.offsetHeight,
+          gap: parseFloat(getComputedStyle(notes!).rowGap) || 0,
+          moreLinkHeight: MORE_LINK_REM * rem,
+          postItCount,
+        }),
+      );
+    }
+
+    measure();
+    sideColumn.addEventListener("change", measure);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    observer?.observe(column);
+    return () => {
+      sideColumn.removeEventListener("change", measure);
+      observer?.disconnect();
+    };
+  }, [postItCount, enabled]);
+
+  return { columnRef, notesRef, shownCount: fitCount ?? Math.min(postItCount, PHONE_CAP) };
+}
 
 export function PostItColumn({
   postIts: savedPostIts,
@@ -29,12 +87,13 @@ export function PostItColumn({
 }) {
   // A post-it just dragged to a new spot stays there while the order is saved.
   const postIts = sortByOrder(savedPostIts, useDroppedPositions().postItOrder, (postIt) => postIt.id);
-  const shown = capped ? postIts.slice(0, VISIBLE_CAP) : postIts;
+  const { columnRef, notesRef, shownCount } = usePostItsThatFit(postIts.length, capped);
+  const shown = capped ? postIts.slice(0, shownCount) : postIts;
   const overflow = postIts.length - shown.length;
 
   return (
-    <div className="flex h-full flex-col gap-2">
-      <div className="flex flex-wrap content-start gap-3 overflow-hidden">
+    <div ref={columnRef} className="flex h-full flex-col gap-2">
+      <div ref={notesRef} className="flex flex-wrap content-start gap-3 overflow-hidden">
         {/* Keyed on count so a successful create (which grows the list and
             revalidates this server-fed prop) remounts the ghost card back to
             its resting state instead of staying stuck in "editing". */}
