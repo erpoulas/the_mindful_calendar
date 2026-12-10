@@ -106,12 +106,10 @@ export type PanelArt = {
   stretchRows?: { top: number; bottom: number };
   /** The photo's plain colour, behind a phone page (see stretchRows). */
   backgroundColor?: string;
-  /**
-   * Bigger screens: the content is as tall as the paper instead of growing
-   * past it, and the paper doesn't scroll; the view scrolls one part of
-   * itself instead (the affirmations list), so the rest stays in place.
-   */
-  fillHeight?: boolean;
+  /** What scrolls off the paper's bottom edge fades out instead of being cut off. */
+  fadeBottom?: boolean;
+  /** Shows the title in the header, in this style, so it stays put while the paper scrolls. */
+  titleClassName?: string;
 };
 
 // Rows outside a stretching band keep their size, so measure them in the
@@ -254,9 +252,11 @@ export function Sheet({
         {headerStart}
         <Drawer.Title
           className={
-            imageBacked || hideVisibleTitle
-              ? "sr-only"
-              : "font-heading text-2xl tracking-wide uppercase"
+            imageBacked
+              ? (backgroundImage.titleClassName ?? "sr-only")
+              : hideVisibleTitle
+                ? "sr-only"
+                : "font-heading text-2xl tracking-wide uppercase"
           }
         >
           {title}
@@ -327,7 +327,8 @@ export function Sheet({
                     "absolute z-10 flex flex-col overflow-x-hidden overflow-y-auto overscroll-contain text-popover-foreground",
                     lined ? "px-2" : "gap-4 p-4 sm:p-6",
                     stretching && PHONE_PAGE_PAPER,
-                    backgroundImage.fillHeight && "sm:overflow-y-hidden",
+                    backgroundImage.fadeBottom &&
+                      "pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]",
                   )}
                   style={paperStyle(backgroundImage, size)}
                 >
@@ -335,18 +336,13 @@ export function Sheet({
                   <div
                     className={cn(
                       "flex w-full min-w-0 flex-1 flex-col",
-                      backgroundImage.fillHeight && "sm:min-h-0",
                       // Phones use the paper's full width; bigger screens keep a margin.
                       lined ? "" : "mx-auto sm:max-w-(--content-width)",
                       !lined && !backgroundImage.alignTop && "justify-center",
                     )}
                     style={lined ? undefined : { ["--content-width" as string]: `${backgroundImage.contentWidth ?? 75}%` }}
                   >
-                    <Drawer.Content
-                      className={cn("flex flex-col gap-4", backgroundImage.fillHeight && "sm:min-h-0 sm:flex-1")}
-                    >
-                      {children}
-                    </Drawer.Content>
+                    <Drawer.Content className="flex flex-col gap-4">{children}</Drawer.Content>
                   </div>
                 </div>
               </div>

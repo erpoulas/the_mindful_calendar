@@ -78,29 +78,62 @@ describe("Sheet with panel art", () => {
   });
 });
 
-describe("Sheet with art whose content fills the paper's height", () => {
-  it("makes the content as tall as the paper on bigger screens, so a part of it can scroll", async () => {
+describe("Sheet with art that shows its title", () => {
+  it("shows the title beside the header's buttons, outside the scrolling paper", async () => {
     render(
-      <Sheet open onOpenChange={() => {}} title="Affirmations" size="center" backgroundImage={{ ...NOTEBOOK_ART, fillHeight: true }}>
+      <Sheet
+        open
+        onOpenChange={() => {}}
+        title="Affirmations"
+        size="center"
+        backgroundImage={{ ...NOTEBOOK_ART, headerAt: { top: 3, left: 4 }, titleClassName: "font-handwritten" }}
+        headerStart={<button type="button">Back</button>}
+      >
         <p>List</p>
       </Sheet>,
     );
 
-    const content = (await screen.findByText("List")).parentElement!;
-    expect(content).toHaveClass("sm:min-h-0", "sm:flex-1");
-    expect(content.parentElement).toHaveClass("sm:min-h-0");
-    // Only that part scrolls: the paper stays put, so nothing above it moves.
-    expect(content.closest(".overflow-y-auto")).toHaveClass("sm:overflow-y-hidden");
+    const heading = await screen.findByRole("heading", { name: "Affirmations" });
+    expect(heading).toHaveClass("font-handwritten");
+    expect(heading).not.toHaveClass("sr-only");
+    expect(heading.closest(".overflow-y-auto")).toBeNull();
   });
 
-  it("lets the content grow with what's in it otherwise", async () => {
+  it("keeps it for screen readers only otherwise, since the art says what the popup is", async () => {
     render(
       <Sheet open onOpenChange={() => {}} title="Journals" backgroundImage={NOTEBOOK_ART}>
         <p>List</p>
       </Sheet>,
     );
 
-    expect((await screen.findByText("List")).parentElement).not.toHaveClass("sm:flex-1");
+    expect(await screen.findByRole("heading", { name: "Journals" })).toHaveClass("sr-only");
+  });
+});
+
+describe("Sheet with art whose paper fades at the bottom", () => {
+  it("scrolls everything on the paper as one piece, fading it out at the bottom edge", async () => {
+    render(
+      <Sheet open onOpenChange={() => {}} title="Affirmations" size="center" backgroundImage={{ ...NOTEBOOK_ART, fadeBottom: true }}>
+        <p>List</p>
+      </Sheet>,
+    );
+
+    const paper = (await screen.findByText("List")).closest<HTMLElement>(".overflow-y-auto")!;
+    expect(paper).not.toHaveClass("sm:overflow-y-hidden");
+    expect(paper).toHaveClass("[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]");
+    // Room below the last line, so it scrolls clear of the fade.
+    expect(paper).toHaveClass("pb-6");
+  });
+
+  it("doesn't fade other paper", async () => {
+    render(
+      <Sheet open onOpenChange={() => {}} title="Journals" backgroundImage={NOTEBOOK_ART}>
+        <p>List</p>
+      </Sheet>,
+    );
+
+    const paper = (await screen.findByText("List")).closest<HTMLElement>(".overflow-y-auto")!;
+    expect(paper.className).not.toContain("mask-image");
   });
 });
 

@@ -8,14 +8,15 @@ const AFFIRMATIONS_ART: PanelArt = {
   src: "/panel-art/affirmations-card.png",
   width: 1104,
   height: 1890,
-  // The card, below the back button and clear of the orchid's petals.
-  paperArea: { top: 15, right: 11, bottom: 4, left: 3 },
+  // Below the orchid's lowest petal, so nothing scrolls under it.
+  paperArea: { top: 24, right: 11, bottom: 4, left: 3 },
   contentWidth: 92,
   alignTop: true,
-  // The title and today's card stay put; the list scrolls inside its card.
-  fillHeight: true,
-  // Back sits in the card's top-left corner.
-  headerAt: { top: 6, left: 3 },
+  // Today and the list scroll together, like the Dopamine Menu, fading at the bottom.
+  fadeBottom: true,
+  // Back and the title sit beside the orchid and stay put.
+  headerAt: { top: 9, left: 3 },
+  titleClassName: `${AFFIRMATION_INK_CLASS} pl-1 font-handwritten text-2xl sm:text-4xl sm:[@media(max-height:760px)]:text-3xl`,
   scale: 0.56,
 };
 
@@ -25,7 +26,7 @@ const AFFIRMATIONS_ART: PanelArt = {
 export default function AffirmationsLayout({ children }: { children: React.ReactNode }) {
   return (
     <PanelSheet open size="center" singleScreen title="Affirmations" backgroundImage={AFFIRMATIONS_ART}>
-      <div className={`${AFFIRMATION_INK_CLASS} flex flex-col sm:min-h-0 sm:flex-1`}>{children}</div>
+      <div className={AFFIRMATION_INK_CLASS}>{children}</div>
     </PanelSheet>
   );
 }

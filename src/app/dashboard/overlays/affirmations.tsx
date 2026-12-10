@@ -24,10 +24,7 @@ export async function AffirmationsView() {
   const list = affirmations.map(({ id, text }) => ({ id, text }));
 
   return (
-    <div className="flex flex-col gap-6 sm:min-h-0 sm:flex-1 [@media(max-height:760px)]:gap-3">
-      {/* Left-aligned, so it sits beside the orchid instead of under its petals. */}
-      <h2 className="pl-1 font-handwritten text-4xl [@media(max-height:760px)]:text-3xl">Affirmations</h2>
-
+    <div className="flex flex-col gap-6 [@media(max-height:760px)]:gap-3">
       <AffirmationOfTheDay
         // A fresh one after a save, so it shows the new text, not the old shuffle.
         key={today?.text ?? ""}
@@ -36,24 +33,20 @@ export async function AffirmationsView() {
         list={list}
       />
 
-      {/* On bigger screens a long list scrolls inside its card, which
-          shrinks to fit the popup (phones scroll the whole popup). The
-          rows fade out at the card's bottom edge. */}
+      {/* Grows with the list; the whole card scrolls to reach the end. */}
       <section
         aria-labelledby="affirmations-list"
-        className={`${AFFIRMATION_GLASS_CLASS} flex flex-col px-5 pt-4 pb-3 sm:min-h-28`}
+        className={`${AFFIRMATION_GLASS_CLASS} flex flex-col px-5 pt-4 pb-3`}
       >
         <h3 id="affirmations-list" className={`text-center ${AFFIRMATION_LABEL_CLASS}`}>
           Your list
         </h3>
-        <div className="sm:-mx-3 sm:min-h-0 sm:overflow-y-auto sm:overscroll-contain sm:pb-6 sm:[scrollbar-gutter:stable_both-edges] sm:[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]">
-          <AffirmationsList
-            items={list}
-            addAction={addAffirmationAction}
-            editTextAction={updateAffirmationTextAction}
-            deleteAction={deleteAffirmationAction}
-          />
-        </div>
+        <AffirmationsList
+          items={list}
+          addAction={addAffirmationAction}
+          editTextAction={updateAffirmationTextAction}
+          deleteAction={deleteAffirmationAction}
+        />
       </section>
     </div>
   );
