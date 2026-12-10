@@ -221,7 +221,8 @@ describe("Sheet with lined art whose rows repeat on phones", () => {
     const strip = popup.querySelector<HTMLElement>("[data-repeating-art]")!;
     expect(strip).toHaveClass("sm:hidden", "absolute");
     expect(strip.style.top).toBe("calc(var(--art-h) * 0.45)");
-    expect(strip.style.backgroundImage).toContain("quick-notes-repeat.png");
+    // As is: the image optimizer's lossy blocks would flatten each repeat's first rows into a visible line.
+    expect(strip.style.backgroundImage).toBe('url("/panel-art/quick-notes-repeat.png")');
     expect(strip.style.backgroundRepeat).toBe("repeat-y");
     expect(strip.style.getPropertyValue("--strip-h")).toBe("calc(var(--art-h) * 0.4)");
   });

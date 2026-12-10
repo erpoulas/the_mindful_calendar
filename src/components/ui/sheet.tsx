@@ -139,15 +139,11 @@ function isPhonePage(art: PanelArt, size: "side" | "center") {
   return size === "center" && Boolean(art.stretchRows || art.backdrop || art.repeatRows);
 }
 
-// Tiled down a phone page below the photo's own copy of the strip, which it covers.
+// Tiled down a phone page below the photo's own copy of the strip, which it
+// covers. Served as is: the image optimizer's lossy blocks flatten each
+// repeat's first rows, which shows as a line at every join.
 function RepeatingArt({ art }: { art: PanelArt }) {
   const strip = art.repeatRows!;
-  const { props } = getImageProps({
-    src: strip.src,
-    alt: "",
-    width: art.width,
-    height: Math.round((art.height * strip.height) / 100),
-  });
   return (
     <div
       data-repeating-art
@@ -155,7 +151,7 @@ function RepeatingArt({ art }: { art: PanelArt }) {
       className="pointer-events-none absolute bottom-0 left-0 w-(--art-w) bg-size-[100%_var(--strip-h)] sm:hidden"
       style={{
         top: `calc(var(--art-h) * ${strip.top / 100})`,
-        backgroundImage: `url("${props.src}")`,
+        backgroundImage: `url("${strip.src}")`,
         backgroundRepeat: "repeat-y",
         ["--strip-h" as string]: `calc(var(--art-h) * ${strip.height / 100})`,
       }}
