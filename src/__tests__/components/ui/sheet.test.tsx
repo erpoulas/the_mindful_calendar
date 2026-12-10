@@ -278,6 +278,52 @@ describe("Side sheet with art whose rows repeat on phones", () => {
     expect(paper.style.getPropertyValue("--paper-bottom")).toBe("calc(calc(var(--art-h) * 0.04) + 3rem)");
   });
 
+  it("cuts the photo off where the strip starts, so only the strip shows below it", async () => {
+    const { baseElement } = render(
+      <Sheet
+        open
+        onOpenChange={() => {}}
+        title="Projects"
+        backgroundImage={{ ...NOTEBOOK_ART, repeatRows: { src: "/panel-art/journal-repeat.png", top: 67, height: 23 } }}
+      >
+        <p>Tasks</p>
+      </Sheet>,
+    );
+    await screen.findByText("Tasks");
+    const photo = baseElement.querySelector<HTMLElement>("[role=dialog] img")!;
+
+    expect(photo).toHaveClass("max-sm:[clip-path:inset(0_0_var(--photo-cut)_0)]");
+    // A little short, so it runs under the strip and no gap shows at the join.
+    expect(photo.style.getPropertyValue("--photo-cut")).toBe("calc(33% - 2px)");
+  });
+
+  it("slides a see-through left edge off a phone's screen, keeping the paper where it was on the photo", async () => {
+    const trim = 10;
+    const { baseElement } = render(
+      <Sheet
+        open
+        onOpenChange={() => {}}
+        title="Projects"
+        backgroundImage={{
+          ...NOTEBOOK_ART,
+          repeatRows: { src: "/panel-art/journal-repeat.png", top: 67, height: 23 },
+          phoneTrimLeft: trim,
+        }}
+      >
+        <p>Tasks</p>
+      </Sheet>,
+    );
+    const paper = (await screen.findByText("Tasks")).closest<HTMLElement>(".overflow-y-auto")!;
+    const popup = baseElement.querySelector<HTMLElement>("[role=dialog]")!;
+
+    // Wider than the screen by the trimmed strip, and moved left by it.
+    expect(popup.style.getPropertyValue("--phone-art-w")).toBe(`calc(100vw * ${100 / (100 - trim)})`);
+    expect(popup.style.getPropertyValue("--phone-art-left")).toBe(`calc(var(--art-w) * ${-trim / 100})`);
+    expect(popup.querySelector("[data-repeating-art]")).toHaveClass("max-sm:left-[var(--phone-art-left,0px)]");
+    expect(paper.style.getPropertyValue("--paper-left")).toBe(`calc(var(--art-w) * ${(12.2 - trim) / 100})`);
+    expect(paper.style.getPropertyValue("--paper-right")).toBe(`calc(var(--art-w) * ${2.2 / 100})`);
+  });
+
   it("stays a photo-sized side popup otherwise", async () => {
     const { baseElement } = render(
       <Sheet open onOpenChange={() => {}} title="Journals" backgroundImage={NOTEBOOK_ART}>

@@ -12,4 +12,8 @@ export const PROJECT_ART: PanelArt = {
   // is straightened and evened out, and its last rows blend into the rows
   // above row 560, so each join is seamless.
   repeatRows: { src: "/panel-art/project-folder-repeat.png", top: (560 / 1108) * 100, height: (440 / 1108) * 100 },
+  // On a phone page, the see-through strip left of the yellow edge (55px of
+  // 863) goes off-screen, and the photo's shadowy top rows sit on paper grey.
+  phoneTrimLeft: (55 / 863) * 100,
+  backgroundColor: "#eeeeee",
 };
