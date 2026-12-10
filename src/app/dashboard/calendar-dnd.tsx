@@ -173,6 +173,10 @@ export function CalendarDndProvider({
   return (
     <DroppedPositionsContext.Provider value={droppedPositions}>
     <DndContext
+      // A fixed id, so dnd-kit's screen-reader label ids (aria-describedby on
+      // every draggable) match between the server render and the browser.
+      // Without it they come from a counter that keeps counting on the server.
+      id="calendar-dnd"
       sensors={sensors}
       collisionDetection={closestCenter}
       onDragStart={handleDragStart}
