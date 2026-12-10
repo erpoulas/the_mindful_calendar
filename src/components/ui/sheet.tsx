@@ -106,8 +106,8 @@ export type PanelArt = {
   backgroundColor?: string;
   /**
    * Bigger screens: the content is as tall as the paper instead of growing
-   * past it, so the view can scroll one part of itself (the affirmations
-   * list) and keep the rest in place.
+   * past it, and the paper doesn't scroll; the view scrolls one part of
+   * itself instead (the affirmations list), so the rest stays in place.
    */
   fillHeight?: boolean;
 };
@@ -320,6 +320,7 @@ export function Sheet({
                     "absolute z-10 flex flex-col overflow-x-hidden overflow-y-auto overscroll-contain text-popover-foreground",
                     lined ? "px-2" : "gap-4 p-4 sm:p-6",
                     stretching && PHONE_PAGE_PAPER,
+                    backgroundImage.fillHeight && "sm:overflow-y-hidden",
                   )}
                   style={paperStyle(backgroundImage, size)}
                 >

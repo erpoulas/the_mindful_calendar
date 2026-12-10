@@ -7,7 +7,7 @@ vi.mock("@/app/actions/affirmations", () => ({
 }));
 
 import { setTodayAffirmationAction } from "@/app/actions/affirmations";
-import { AffirmationOfTheDay } from "@/app/dashboard/overlays/affirmation-of-the-day";
+import { AffirmationOfTheDay, affirmationTextSize } from "@/app/dashboard/overlays/affirmation-of-the-day";
 
 const LIST = [
   { id: "a", text: "I am enough" },
@@ -75,5 +75,26 @@ describe("AffirmationOfTheDay", () => {
     render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={[LIST[0]]} />);
 
     expect(screen.queryByRole("button", { name: "Show a different one" })).toBeNull();
+  });
+});
+
+describe("affirmationTextSize", () => {
+  const size = (text: string | null) => affirmationTextSize(text).split(" ")[0];
+
+  it("keeps a short affirmation big", () => {
+    expect(size("I am enough")).toBe("text-4xl");
+  });
+
+  it("makes longer ones smaller, so today's card doesn't push the list off the card", () => {
+    expect(size("I am allowed to take up space today.")).toBe("text-3xl");
+    expect(size("I am allowed to rest, to say no, and to take up space.")).toBe("text-2xl");
+  });
+
+  it("uses the placeholder's size when there's no affirmation yet", () => {
+    expect(size(null)).toBe("text-4xl");
+  });
+
+  it("goes a size smaller on short windows", () => {
+    expect(affirmationTextSize("I am enough")).toContain("[@media(max-height:760px)]:text-3xl");
   });
 });

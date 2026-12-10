@@ -15,7 +15,18 @@ const quietIconClass = "inline-flex rounded-full p-1.5 opacity-70 transition hov
 
 // The glass card the affirmation sits on, the same while reading and editing.
 const heroClass = `${AFFIRMATION_GLASS_CLASS} flex flex-col items-center gap-2 px-5 pt-5 pb-3 text-center`;
-const affirmationTextClass = "text-center font-handwritten text-4xl leading-[1.35]";
+const affirmationTextClass = "text-center font-handwritten leading-[1.35]";
+
+/**
+ * Smaller for longer ones, and a size smaller again on short windows, so
+ * today's card leaves the list room below it.
+ */
+export function affirmationTextSize(text: string | null) {
+  const length = text?.length ?? 0;
+  if (length <= 24) return "text-4xl [@media(max-height:760px)]:text-3xl";
+  if (length <= 40) return "text-3xl [@media(max-height:760px)]:text-2xl";
+  return "text-2xl [@media(max-height:760px)]:text-xl";
+}
 
 /**
  * Today's affirmation, big, at the top of the Affirmations card. Click it to
@@ -73,7 +84,7 @@ export function AffirmationOfTheDay({
               setEditing(false);
             }
           }}
-          className={`field-sizing-content w-full resize-none rounded-2xl bg-white/55 px-3 py-3 outline-none placeholder:text-current/40 focus-visible:ring-2 focus-visible:ring-current/30 ${affirmationTextClass}`}
+          className={`field-sizing-content w-full resize-none rounded-2xl bg-white/55 px-3 py-3 outline-none placeholder:text-current/40 focus-visible:ring-2 focus-visible:ring-current/30 ${affirmationTextClass} ${affirmationTextSize(shownText)}`}
         />
         <fieldset className="flex flex-wrap justify-center gap-1.5 text-xs font-medium">
           <legend className="sr-only">Keep it</legend>
@@ -126,7 +137,7 @@ export function AffirmationOfTheDay({
         onClick={() => setEditing(true)}
         aria-label="Edit today's affirmation"
         title="Click to rewrite it"
-        className={`w-full cursor-text rounded-2xl px-3 py-3 wrap-anywhere transition hover:bg-white/35 ${affirmationTextClass} ${shownText ? "" : "opacity-55"}`}
+        className={`w-full cursor-text rounded-2xl px-3 py-3 wrap-anywhere transition hover:bg-white/35 ${affirmationTextClass} ${affirmationTextSize(shownText)} ${shownText ? "" : "opacity-55"}`}
       >
         {shownText ?? "Write one for today"}
       </button>

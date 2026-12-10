@@ -24,9 +24,9 @@ export async function AffirmationsView() {
   const list = affirmations.map(({ id, text }) => ({ id, text }));
 
   return (
-    <div className="flex flex-col gap-6 sm:min-h-0 sm:flex-1">
+    <div className="flex flex-col gap-6 sm:min-h-0 sm:flex-1 [@media(max-height:760px)]:gap-3">
       {/* Left-aligned, so it sits beside the orchid instead of under its petals. */}
-      <h2 className="pl-1 font-handwritten text-4xl">Affirmations</h2>
+      <h2 className="pl-1 font-handwritten text-4xl [@media(max-height:760px)]:text-3xl">Affirmations</h2>
 
       <AffirmationOfTheDay
         // A fresh one after a save, so it shows the new text, not the old shuffle.

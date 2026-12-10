@@ -53,6 +53,8 @@ describe("Sheet with art whose content fills the paper's height", () => {
     const content = (await screen.findByText("List")).parentElement!;
     expect(content).toHaveClass("sm:min-h-0", "sm:flex-1");
     expect(content.parentElement).toHaveClass("sm:min-h-0");
+    // Only that part scrolls: the paper stays put, so nothing above it moves.
+    expect(content.closest(".overflow-y-auto")).toHaveClass("sm:overflow-y-hidden");
   });
 
   it("lets the content grow with what's in it otherwise", async () => {
