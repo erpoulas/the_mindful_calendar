@@ -262,6 +262,22 @@ describe("Side sheet with art whose rows repeat on phones", () => {
     expect(popup.querySelector("[data-repeating-art]")).not.toBeNull();
   });
 
+  it("leaves room below the last row, clear of the iPhone's home bar", async () => {
+    render(
+      <Sheet
+        open
+        onOpenChange={() => {}}
+        title="Projects"
+        backgroundImage={{ ...NOTEBOOK_ART, repeatRows: { src: "/panel-art/journal-repeat.png", top: 67, height: 23 } }}
+      >
+        <p>Tasks</p>
+      </Sheet>,
+    );
+    const paper = (await screen.findByText("Tasks")).closest<HTMLElement>(".overflow-y-auto")!;
+
+    expect(paper.style.getPropertyValue("--paper-bottom")).toBe("calc(calc(var(--art-h) * 0.04) + 3rem)");
+  });
+
   it("stays a photo-sized side popup otherwise", async () => {
     const { baseElement } = render(
       <Sheet open onOpenChange={() => {}} title="Journals" backgroundImage={NOTEBOOK_ART}>

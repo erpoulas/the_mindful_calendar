@@ -205,6 +205,13 @@ const FADE_BOTTOM = "[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5re
 const FADE_BOTTOM_WIDE = "sm:[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]";
 const FADE_SCREEN_BOTTOM_PHONE = "max-sm:[mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]";
 
+// Room below the last row of a page whose paper repeats, clear of an
+// iPhone's home bar: two blank lines on lined paper.
+function phonePageBottom(art: PanelArt, bottom: string) {
+  if (art.ruledLines) return `calc(${bottom} + var(--paper-line) * 2)`;
+  return art.repeatRows ? `calc(${bottom} + 3rem)` : bottom;
+}
+
 /** Where the paper sits on the photo; on a phone page, its margins (see PHONE_PAGE_PAPER). */
 function paperStyle(art: PanelArt, size: "side" | "center"): React.CSSProperties {
   const edges = {
@@ -218,8 +225,7 @@ function paperStyle(art: PanelArt, size: "side" | "center"): React.CSSProperties
     ...(isPhonePage(art, size) && {
       ["--paper-top" as string]: edges.top,
       ["--paper-right" as string]: edges.right,
-      // Lined paper: two blank lines below the last row, clear of an iPhone's home bar.
-      ["--paper-bottom" as string]: art.ruledLines ? `calc(${edges.bottom} + var(--paper-line) * 2)` : edges.bottom,
+      ["--paper-bottom" as string]: phonePageBottom(art, edges.bottom),
       ["--paper-left" as string]: edges.left,
     }),
     ...paperLineStyle(art),
