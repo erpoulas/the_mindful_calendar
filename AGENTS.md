@@ -99,6 +99,11 @@ Next.js 16 and React 19 are recent and differ from older versions. Check the ins
 - No unrequested cleanup. Change only what the task needs.
 - Use clear names that are easy to understand. No cryptic abbreviations.
 - **Keep on-screen text short.** Labels and helper text are a few words. Put any longer explanation in an info tip (a small ⓘ that shows the text when clicked or tapped) instead of a paragraph on screen. Build it on Base UI's `Popover`, not `Tooltip`, which never opens on touch screens. The first task that needs one adds it to `src/components/ui/` for the rest to reuse.
+- **Design for small screens and touch.** The app is often used on a phone, so design each change for a small touchscreen first, not only a laptop with a mouse:
+  - Check it at phone sizes (375×667 and 393×852) as well as tablet and laptop. Nothing should be cut off, overlap or need sideways scrolling.
+  - Make tap targets at least about 44×44px, with room between them.
+  - Nothing may work only on hover: give every hover hint or button a tap equivalent.
+  - Swipes, drags and scrolling must behave on a touchscreen, especially in Safari on iPhone. Prefer one scrolling area per popup over boxes that scroll inside each other.
 - **Keep the guided tour current.** The tour's steps (`TOUR_STEPS` in `src/lib/guided-tour.ts`) point at elements marked `data-tour="..."`. When a change renames, moves or removes something a step talks about or points at, or adds a main feature worth a stop, update the steps and marks in the same commit, then check the tour still runs from `/dashboard?tour=start`.
 - **Keep code comments short.** Comment only what the code can't say itself, usually *why*, in a line or two. Don't comment every function or restate what the code does. Leave existing long comments alone unless the task touches that code.
 
