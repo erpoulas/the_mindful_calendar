@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from "react";
 import Image from "next/image";
 import Link from "next/link";
+import { Trash2 } from "lucide-react";
 import { SortableContext, rectSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
@@ -263,7 +264,7 @@ function PostItCard({ id, text }: { id: string; text: string }) {
       style={style}
       {...listeners}
       {...attributes}
-      className={`relative w-28 -rotate-1 touch-manipulation select-none [-webkit-touch-callout:none] odd:rotate-1 ${
+      className={`group/postit relative w-28 -rotate-1 touch-manipulation select-none [-webkit-touch-callout:none] odd:rotate-1 ${
         isDragging ? "cursor-grabbing opacity-30" : "cursor-grab"
       }`}
     >
@@ -298,12 +299,16 @@ function PostItCard({ id, text }: { id: string; text: string }) {
         }}
         className="absolute top-1 right-1"
       >
+        {/* With a mouse, the bin appears while you hover the note (or tab to
+            it). Touch screens have no hover, so there it always shows and a
+            tap on it is enough. */}
         <button
           type="submit"
           aria-label="Dismiss post-it"
-          className="flex h-7 w-7 items-center justify-center rounded-full text-base text-muted-foreground hover:bg-background/60 hover:text-foreground"
+          title="Dismiss post-it"
+          className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-opacity group-focus-within/postit:opacity-100 group-hover/postit:opacity-100 hover:bg-background/60 hover:text-foreground focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
         >
-          ✕
+          <Trash2 className="size-3.5" aria-hidden />
         </button>
       </form>
     </div>
