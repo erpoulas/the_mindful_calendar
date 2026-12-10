@@ -270,8 +270,9 @@ export function JournalPage({
                   prompt?.setSelectionRange(prompt.value.length, prompt.value.length);
                 }
               }}
-              // The last part of the page keeps plenty of room to write into.
-              className={`${BOX_CLASSES} ${isLast ? (blocks.length === 1 ? "min-h-[45dvh]" : "min-h-[30dvh]") : ""}`}
+              // The last part of the page keeps plenty of room to write into. svh,
+              // not dvh, so it doesn't resize as an iPhone's toolbars slide.
+              className={`${BOX_CLASSES} ${isLast ? (blocks.length === 1 ? "min-h-[55svh]" : "min-h-[40svh]") : ""}`}
             />
           );
         })}

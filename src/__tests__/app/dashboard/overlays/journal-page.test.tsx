@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { JournalPage } from "@/app/dashboard/overlays/journal-page";
 
 type Props = Parameters<typeof JournalPage>[0];
@@ -145,5 +145,17 @@ describe("JournalPage's writing box on browsers without field-sizing (older iPho
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("JournalPage's room to write", () => {
+  it("gives a new page's writing box over half the screen, and the last answer under prompts a bit less", () => {
+    renderPage({ suggestedPrompt: undefined });
+    // svh, not dvh: an iPhone's dvh changes as Safari's toolbars slide, which would resize the box mid-scroll.
+    expect(writingBoxes()[0]).toHaveClass("min-h-[55svh]");
+
+    cleanup();
+    renderPage({ suggestedPrompt: "What went well?" });
+    expect(writingBoxes().at(-1)).toHaveClass("min-h-[40svh]");
   });
 });
