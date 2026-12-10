@@ -82,3 +82,25 @@ describe("JournalLog", () => {
     expect(screen.getByText(/No pages mention “dragons”/)).toBeInTheDocument();
   });
 });
+
+describe("JournalLog's layout", () => {
+  it("opens on the writing, with the journal time and then the search below it", () => {
+    render(
+      <JournalLog
+        today={<p>Today&apos;s writing box</p>}
+        todayDate="Thursday, November 26"
+        pages={PAGES}
+        updateAction={vi.fn(async () => {})}
+        deleteAction={vi.fn(async () => {})}
+        belowPage={<button type="button">Set a journal time</button>}
+      />,
+    );
+    const writing = screen.getByText("Today's writing box");
+    const journalTime = screen.getByRole("button", { name: "Set a journal time" });
+    const search = screen.getByRole("searchbox", { name: "Search pages" });
+
+    expect(screen.getByRole("heading", { level: 3 }).compareDocumentPosition(writing)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(writing.compareDocumentPosition(journalTime)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(journalTime.compareDocumentPosition(search)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});

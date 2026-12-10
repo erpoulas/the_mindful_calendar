@@ -110,18 +110,6 @@ export async function JournalsView({ activeId }: { activeId?: string }) {
             />
           </div>
 
-          <JournalScheduleControl
-            key={`schedule-${journal.id}`}
-            schedule={
-              journal.schedule && {
-                weekdays: journal.schedule.weekdays,
-                startMinutes: journal.schedule.startMinutes,
-                durationMinutes: journal.schedule.durationMinutes,
-              }
-            }
-            saveAction={setJournalScheduleAction.bind(null, journal.id)}
-          />
-
           <JournalLog
             // A fresh log for each journal, opening on today's page.
             key={`log-${journal.id}`}
@@ -132,6 +120,19 @@ export async function JournalsView({ activeId }: { activeId?: string }) {
             }))}
             updateAction={updateJournalEntryAction}
             deleteAction={deleteJournalEntryAction}
+            belowPage={
+              <JournalScheduleControl
+                key={`schedule-${journal.id}`}
+                schedule={
+                  journal.schedule && {
+                    weekdays: journal.schedule.weekdays,
+                    startMinutes: journal.schedule.startMinutes,
+                    durationMinutes: journal.schedule.durationMinutes,
+                  }
+                }
+                saveAction={setJournalScheduleAction.bind(null, journal.id)}
+              />
+            }
             today={
               <JournalPage
                 // One page per journal; it keeps its own text while it saves.

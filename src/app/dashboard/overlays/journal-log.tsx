@@ -17,8 +17,8 @@ type PastPage = {
 /**
  * A journal read like a video game's adventure log: one page at a time,
  * opening on today's, with arrows (or the arrow keys, when you aren't
- * typing) to turn to older and newer pages, and a search that jumps
- * straight to a past page. Pages stay editable, saving as you write.
+ * typing) to turn to older and newer pages, and a search below the page
+ * that jumps straight to a past one. Pages stay editable, saving as you write.
  *
  * `today` is today's page, already set up, and `todayDate` its date.
  * `pages` are the earlier ones,
@@ -31,12 +31,15 @@ export function JournalLog({
   pages,
   updateAction,
   deleteAction,
+  belowPage,
 }: {
   today: ReactNode;
   todayDate: string;
   pages: PastPage[];
   updateAction: (entryId: string, formData: FormData) => Promise<void>;
   deleteAction: (entryId: string) => Promise<void>;
+  /** Shown under the page, above the search (e.g. the journal time). */
+  belowPage?: ReactNode;
 }) {
   // 0 is today's page; 1 is the page before it, and so on.
   const [turnedTo, setTurnedTo] = useState(0);
@@ -80,58 +83,6 @@ export function JournalLog({
 
   return (
     <div className="flex flex-col gap-3">
-      {pages.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <label className="flex items-center gap-2 rounded-full border border-amber-900/10 bg-white/55 px-3 py-1.5 text-sm focus-within:border-amber-900/30">
-            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <input
-              type="search"
-              aria-label="Search pages"
-              placeholder="Search past pages"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setSearch("");
-              }}
-              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70"
-            />
-          </label>
-
-          {search.trim() &&
-            (results.length === 0 ? (
-              <p className="px-3 text-sm text-muted-foreground">No pages mention “{search.trim()}”.</p>
-            ) : (
-              <ul aria-label="Search results" className="flex flex-col gap-1.5">
-                {results.map((result) => {
-                  const page = pages.find((candidate) => candidate.id === result.id)!;
-                  return (
-                    <li key={result.id}>
-                      <button
-                        type="button"
-                        onClick={() => openResult(result.id)}
-                        className="block w-full rounded-xl border border-amber-900/10 bg-white/55 px-3 py-2 text-left transition hover:bg-white"
-                      >
-                        <span className="block text-xs tracking-wide text-amber-900/70 uppercase">
-                          {page.date}
-                        </span>
-                        <span className="block text-sm wrap-anywhere">
-                          {result.snippet.before}
-                          {result.snippet.match && (
-                            <mark className="rounded-sm bg-amber-200/80 px-0.5 text-foreground">
-                              {result.snippet.match}
-                            </mark>
-                          )}
-                          {result.snippet.after}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            ))}
-        </div>
-      )}
-
       <div className="flex items-center gap-2">
         <Button
           type="button"
@@ -190,6 +141,60 @@ export function JournalLog({
             />
           </div>
         ))}
+
+      {/* Below the writing, so the page opens on it. */}
+      {belowPage}
+      {pages.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <label className="flex items-center gap-2 rounded-full border border-amber-900/10 bg-white/55 px-3 py-1.5 text-sm focus-within:border-amber-900/30">
+            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
+            <input
+              type="search"
+              aria-label="Search pages"
+              placeholder="Search past pages"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setSearch("");
+              }}
+              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70"
+            />
+          </label>
+
+          {search.trim() &&
+            (results.length === 0 ? (
+              <p className="px-3 text-sm text-muted-foreground">No pages mention “{search.trim()}”.</p>
+            ) : (
+              <ul aria-label="Search results" className="flex flex-col gap-1.5">
+                {results.map((result) => {
+                  const page = pages.find((candidate) => candidate.id === result.id)!;
+                  return (
+                    <li key={result.id}>
+                      <button
+                        type="button"
+                        onClick={() => openResult(result.id)}
+                        className="block w-full rounded-xl border border-amber-900/10 bg-white/55 px-3 py-2 text-left transition hover:bg-white"
+                      >
+                        <span className="block text-xs tracking-wide text-amber-900/70 uppercase">
+                          {page.date}
+                        </span>
+                        <span className="block text-sm wrap-anywhere">
+                          {result.snippet.before}
+                          {result.snippet.match && (
+                            <mark className="rounded-sm bg-amber-200/80 px-0.5 text-foreground">
+                              {result.snippet.match}
+                            </mark>
+                          )}
+                          {result.snippet.after}
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ))}
+        </div>
+      )}
     </div>
   );
 }
