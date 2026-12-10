@@ -175,7 +175,7 @@ Sections follow the build order in [project-summary.md](./project-summary.md).
 
 ## Instant app (browser data store, background saves)
 Make every screen show up at once and save in the background, like Google Calendar. The design and the reasons are in project-summary.md, "Instant app plan". Do these in order; the popup tasks can run in parallel once the groundwork is done.
-- [ ] Calendar on the browser store: load the surrounding weeks of events at startup and keep neighbouring weeks preloaded, so flipping weeks and switching week/month read from the store; dragging and the New/Edit event form save in the background with undo. Keep Google sync working (requested 2026-12-09)
+- [ ] Calendar on the browser store: load the surrounding weeks of events at startup and keep neighbouring weeks preloaded, so flipping weeks and switching week/month read from the store; dragging and the New/Edit event form save in the background with undo. Keep Google sync working (requested 2026-12-09) (claimed: agent-3, 2026-12-09)
 - [ ] Affirmations popup and sidebar card on the browser store, saving in the background (requested 2026-12-09)
 - [ ] Quick Lists popup on the browser store, saving in the background (requested 2026-12-09)
 - [ ] Dopamine menu popup on the browser store, saving in the background (requested 2026-12-09)
