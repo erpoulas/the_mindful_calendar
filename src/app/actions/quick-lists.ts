@@ -8,6 +8,7 @@ import {
   createQuickList,
   deleteQuickList,
   deleteQuickListItem,
+  markQuickListOpened,
   toggleQuickListItem,
   updateQuickList,
   updateQuickListItemText,
@@ -29,6 +30,14 @@ export async function createQuickListAction(formData: FormData) {
 
   forgetStoredAfterSave(userId, ["quickLists"]);
   redirect(dashboardRoutes.quickLists(list.id));
+}
+
+/** Remembers a list was opened, for the popup's recent tabs and "More" page. */
+export async function markQuickListOpenedAction(quickListId: string) {
+  const userId = await getCurrentUserId();
+  await markQuickListOpened(db, { userId, quickListId });
+
+  forgetStoredAfterSave(userId, ["quickLists"]);
 }
 
 /** Renames a list, keeping the popup open on it. */

@@ -39,7 +39,9 @@ export const dashboardRoutes = {
   // One screen: a tab per journal, opening the chosen one (or the first).
   journals: (activeId?: string) => withQuery("/dashboard/journals", { id: activeId }),
 
+  // Tabs for the most recently opened lists; "More" opens the page of every list.
   quickLists: (activeId?: string) => withQuery("/dashboard/quick-lists", { id: activeId }),
+  allQuickLists: () => withQuery("/dashboard/quick-lists", { view: "all" }),
 
   // One screen like Quick Lists: a tab per project, opening the chosen one
   // (or the first). A new project is a blank page under the tabs, and

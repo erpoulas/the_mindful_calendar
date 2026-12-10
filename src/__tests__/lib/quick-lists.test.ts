@@ -7,7 +7,9 @@ import {
   deleteQuickList,
   deleteQuickListItem,
   getQuickListDetail,
+  listQuickListPreviews,
   listQuickLists,
+  markQuickListOpened,
   toggleQuickListItem,
   updateQuickList,
   updateQuickListItemText,
@@ -51,6 +53,77 @@ describe("listQuickLists", () => {
       const result = await listQuickLists(tx, "test-user-1");
 
       expect(result.map((l) => l.name)).toEqual(["Mine"]);
+    });
+  });
+
+  it("puts the most recently opened list first", async () => {
+    await withRollback(async (tx) => {
+      const errands = await createQuickList(tx, { userId: "test-user-1", name: "Errands" });
+      const groceries = await createQuickList(tx, { userId: "test-user-1", name: "Groceries" });
+      await tx.quickList.update({ where: { id: errands.id }, data: { lastOpenedAt: new Date("2026-12-02") } });
+      await tx.quickList.update({ where: { id: groceries.id }, data: { lastOpenedAt: new Date("2026-12-01") } });
+
+      const result = await listQuickLists(tx, "test-user-1");
+
+      expect(result.map((l) => l.name)).toEqual(["Errands", "Groceries"]);
+    });
+  });
+});
+
+describe("createQuickList's opened time", () => {
+  it("counts a new list as just opened", async () => {
+    await withRollback(async (tx) => {
+      const before = Date.now();
+      const list = await createQuickList(tx, { userId: "test-user-1", name: "Packing" });
+
+      expect(list.lastOpenedAt.getTime()).toBeGreaterThanOrEqual(before - 1000);
+    });
+  });
+});
+
+describe("markQuickListOpened", () => {
+  it("moves the list to the front of the recently opened order", async () => {
+    await withRollback(async (tx) => {
+      const errands = await createQuickList(tx, { userId: "test-user-1", name: "Errands" });
+      await createQuickList(tx, { userId: "test-user-1", name: "Groceries" });
+      await tx.quickList.update({ where: { id: errands.id }, data: { lastOpenedAt: new Date("2020-01-01") } });
+
+      await markQuickListOpened(tx, { userId: "test-user-1", quickListId: errands.id });
+
+      const result = await listQuickLists(tx, "test-user-1");
+      expect(result[0].name).toBe("Errands");
+    });
+  });
+
+  it("leaves another user's list alone", async () => {
+    await withRollback(async (tx) => {
+      const theirs = await createQuickList(tx, { userId: "test-user-2", name: "Theirs" });
+      await tx.quickList.update({ where: { id: theirs.id }, data: { lastOpenedAt: new Date("2020-01-01") } });
+
+      await markQuickListOpened(tx, { userId: "test-user-1", quickListId: theirs.id });
+
+      const after = await tx.quickList.findUniqueOrThrow({ where: { id: theirs.id } });
+      expect(after.lastOpenedAt).toEqual(new Date("2020-01-01"));
+    });
+  });
+});
+
+describe("listQuickListPreviews", () => {
+  it("returns each list, most recently opened first, with its first two items", async () => {
+    await withRollback(async (tx) => {
+      const groceries = await createQuickList(tx, { userId: "test-user-1", name: "Groceries" });
+      for (const text of ["Milk", "Eggs", "Bread"]) {
+        await addQuickListItem(tx, { userId: "test-user-1", quickListId: groceries.id, text });
+      }
+      const empty = await createQuickList(tx, { userId: "test-user-1", name: "Ideas" });
+      await tx.quickList.update({ where: { id: empty.id }, data: { lastOpenedAt: new Date("2020-01-01") } });
+      await createQuickList(tx, { userId: "test-user-2", name: "Theirs" });
+
+      const result = await listQuickListPreviews(tx, "test-user-1");
+
+      expect(result.map((l) => l.name)).toEqual(["Groceries", "Ideas"]);
+      expect(result[0].items.map((i) => i.text)).toEqual(["Milk", "Eggs"]);
+      expect(result[1].items).toEqual([]);
     });
   });
 });

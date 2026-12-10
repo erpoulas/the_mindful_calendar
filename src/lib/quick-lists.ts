@@ -12,11 +12,28 @@ export async function createQuickList(
   return client.quickList.create({ data });
 }
 
+const RECENTLY_OPENED_FIRST = [{ lastOpenedAt: "desc" as const }, { createdAt: "desc" as const }];
+
 export async function listQuickLists(client: DbClient, userId: string) {
-  // The Post-its list comes first.
+  return client.quickList.findMany({ where: { userId }, orderBy: RECENTLY_OPENED_FIRST });
+}
+
+/** Every list, most recently opened first, with its first two items (the "More" page). */
+export async function listQuickListPreviews(client: DbClient, userId: string) {
   return client.quickList.findMany({
     where: { userId },
-    orderBy: [{ isPostIts: "desc" }, { createdAt: "asc" }],
+    orderBy: RECENTLY_OPENED_FIRST,
+    include: { items: { orderBy: { createdAt: "asc" }, take: 2 } },
+  });
+}
+
+export async function markQuickListOpened(
+  client: DbClient,
+  params: { userId: string; quickListId: string },
+) {
+  await client.quickList.updateMany({
+    where: { id: params.quickListId, userId: params.userId },
+    data: { lastOpenedAt: new Date() },
   });
 }
 

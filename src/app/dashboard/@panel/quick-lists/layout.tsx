@@ -7,6 +7,7 @@ export default function QuickListsLayout({ children }: { children: React.ReactNo
   return (
     <PanelSheet open size="center"
       title="Quick Lists"
+      titlesByView={{ all: "All lists" }}
       backgroundImage={QUICK_NOTES_ART}>
       {children}
     </PanelSheet>

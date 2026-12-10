@@ -191,6 +191,9 @@ model QuickList {
   // src/lib/post-its.ts). Made with their first post-it.
   isPostIts Boolean  @default(false)
   createdAt DateTime @default(now())
+  // When it was last on screen; the popup's tabs and "More" page show the
+  // most recent first. A new list counts as just opened.
+  lastOpenedAt DateTime @default(now())
 
   items QuickListItem[]
 

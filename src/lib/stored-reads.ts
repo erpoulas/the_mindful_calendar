@@ -9,7 +9,7 @@ import { listJournalSchedules } from "./journal-schedules";
 import { getJournalDetail, listJournals } from "./journals";
 import { listPostIts } from "./post-its";
 import { getProjectDetail, listProjectSessions, listProjects } from "./projects";
-import { getQuickListDetail, listQuickLists } from "./quick-lists";
+import { getQuickListDetail, listQuickListPreviews, listQuickLists } from "./quick-lists";
 import { storedRead } from "./stored-results";
 import { getUserSettings, getUserTimezoneWithFallback } from "./user-settings";
 
@@ -75,6 +75,10 @@ export const storedProjectDetail = storedRead(
 
 export const storedQuickLists = storedRead("quickLists", ["quickLists"], (userId) =>
   listQuickLists(db, userId),
+);
+
+export const storedQuickListPreviews = storedRead("quickListPreviews", ["quickLists"], (userId) =>
+  listQuickListPreviews(db, userId),
 );
 
 export const storedQuickListDetail = storedRead(

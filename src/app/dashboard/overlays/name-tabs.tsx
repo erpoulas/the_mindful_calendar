@@ -5,7 +5,8 @@ import { pillTabClassName, pillTabsClassName } from "./photo-page-styles";
 
 // One pill per named thing (a quick list, a journal), plus a "+" pill at the
 // end that turns into a name box right there to start a new one. Switching
-// is one click, with no separate "all lists" screen in between.
+// is one click. With `moreHref`, a "More" pill before the "+" opens a page
+// of the ones not shown.
 // On ruled paper the tabs are sized from its line spacing (--paper-line) so
 // they never spill onto the name below, and the text grows with the paper
 // (--paper-text). With many tabs they wrap onto the next line (never a
@@ -24,6 +25,7 @@ export function NameTabs({
   activeId,
   hrefFor,
   createAction,
+  moreHref,
 }: {
   /** The tab bar's label for screen readers, e.g. "Lists". */
   label: string;
@@ -33,6 +35,8 @@ export function NameTabs({
   activeId?: string;
   hrefFor: (id: string) => string;
   createAction: (formData: FormData) => Promise<void>;
+  /** Where the "More" pill goes, when some aren't shown as tabs. */
+  moreHref?: string;
 }) {
   if (items.length === 0) return null;
 
@@ -52,6 +56,11 @@ export function NameTabs({
           <span className="max-w-[10rem] truncate">{item.name}</span>
         </Link>
       ))}
+      {moreHref && (
+        <Link href={moreHref} prefetch className={`${pillTabClassName(false)} ${FIT_TAB_CLASSES}`}>
+          More
+        </Link>
+      )}
       <NewNameButton
         noun={noun}
         createAction={createAction}
