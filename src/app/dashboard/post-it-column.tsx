@@ -264,7 +264,8 @@ function PostItCard({ id, text }: { id: string; text: string }) {
       style={style}
       {...listeners}
       {...attributes}
-      className={`group/postit relative w-28 -rotate-1 touch-manipulation select-none [-webkit-touch-callout:none] odd:rotate-1 ${
+      data-postit-card
+      className={`relative w-28 -rotate-1 touch-manipulation select-none [-webkit-touch-callout:none] odd:rotate-1 ${
         isDragging ? "cursor-grabbing opacity-30" : "cursor-grab"
       }`}
     >
@@ -297,16 +298,20 @@ function PostItCard({ id, text }: { id: string; text: string }) {
           markDismissed(true);
           await deletePostItAction(id);
         }}
-        className="absolute top-1 right-1"
+        // In the note's top-right corner, clear of the tape.
+        className="absolute top-2.5 right-1"
       >
-        {/* With a mouse, the bin appears while you hover the note (or tab to
-            it). Touch screens have no hover, so there it always shows and a
-            tap on it is enough. */}
+        {/* On anything with a mouse or trackpad, the bin appears while you
+            hover the note (or tab to it). That checks any-hover, not hover:
+            touchscreen laptops often report they can't hover, and Tailwind's
+            hover: and group-hover: are switched off there, so these hover
+            rules are written out by hand. Phones can't hover at all, so there
+            it always shows and one tap is enough. */}
         <button
           type="submit"
           aria-label="Dismiss post-it"
           title="Dismiss post-it"
-          className="flex h-7 w-7 items-center justify-center rounded-full text-muted-foreground transition-opacity group-focus-within/postit:opacity-100 group-hover/postit:opacity-100 hover:bg-background/60 hover:text-foreground focus-visible:opacity-100 [@media(hover:hover)]:opacity-0"
+          className="flex h-6 w-6 items-center justify-center rounded-full text-muted-foreground transition-opacity focus-visible:opacity-100 [@media(any-hover:hover)]:opacity-0 [&:hover]:bg-background/60 [&:hover]:text-foreground [[data-postit-card]:focus-within_&]:opacity-100 [[data-postit-card]:hover_&]:opacity-100"
         >
           <Trash2 className="size-3.5" aria-hidden />
         </button>
