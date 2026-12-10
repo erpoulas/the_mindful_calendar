@@ -137,6 +137,55 @@ describe("Sheet with art whose paper fades at the bottom", () => {
   });
 });
 
+describe("Sheet with drawn art", () => {
+  const DRAWN_ART = {
+    width: 1000,
+    height: 1800,
+    paperArea: { top: 20, right: 3, bottom: 4, left: 3 },
+    backdrop: <div data-testid="aura" />,
+    cornerPiece: <span data-testid="orchid" />,
+    fadeBottom: true,
+  };
+
+  function renderDrawn() {
+    return render(
+      <Sheet open onOpenChange={() => {}} title="Affirmations" size="center" backgroundImage={DRAWN_ART}>
+        <p>List</p>
+      </Sheet>,
+    );
+  }
+
+  it("draws the backdrop as the card, with the corner piece on it, instead of a photo", async () => {
+    const { baseElement } = renderDrawn();
+    await screen.findByText("List");
+
+    const popup = baseElement.querySelector("[role=dialog]")!;
+    expect(popup.querySelector("img")).toBeNull();
+    expect(popup.querySelector("[data-testid=aura]")!.parentElement).toHaveClass("max-sm:hidden");
+    expect(popup.querySelectorAll("[data-testid=orchid]")).toHaveLength(1);
+  });
+
+  it("on phones, is a full-screen page scrolling over the backdrop, which stays still behind it", async () => {
+    const { baseElement } = renderDrawn();
+    await screen.findByText("List");
+
+    const popup = baseElement.querySelector("[role=dialog]")!;
+    expect(popup).toHaveClass("max-sm:fixed", "max-sm:inset-0", "max-sm:overflow-y-auto");
+    const behind = [...baseElement.querySelectorAll("[data-testid=aura]")].find((aura) => !popup.contains(aura));
+    expect(behind!.parentElement).toHaveClass("sm:hidden");
+  });
+
+  it("fades a phone page at the bottom of the screen, and the card at its paper's edge", async () => {
+    const { baseElement } = renderDrawn();
+    const paper = (await screen.findByText("List")).closest<HTMLElement>(".overflow-y-auto")!;
+
+    expect(baseElement.querySelector("[role=dialog]")).toHaveClass(
+      "max-sm:[mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]",
+    );
+    expect(paper).toHaveClass("sm:[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]");
+  });
+});
+
 describe("Sheet with art whose middle stretches on phones", () => {
   const MENU_ART = {
     src: "/panel-art/dopamine-menu-card.png",
@@ -189,19 +238,6 @@ describe("Sheet with art whose middle stretches on phones", () => {
     // The paper area joins the page instead of scrolling by itself.
     const paper = menu.closest<HTMLElement>(".overflow-y-auto")!;
     expect(paper).toHaveClass("max-sm:static", "max-sm:overflow-visible");
-  });
-
-  it("can draw the photo wider than a phone, so a see-through edge falls off the screen without scrolling sideways", async () => {
-    const { baseElement } = render(
-      <Sheet open onOpenChange={() => {}} title="Dopamine Menu" size="center" backgroundImage={{ ...MENU_ART, phoneWidth: 109 }}>
-        <p>Menu</p>
-      </Sheet>,
-    );
-    await screen.findByText("Menu");
-
-    const popup = baseElement.querySelector<HTMLElement>("[role=dialog]")!;
-    expect(popup.style.getPropertyValue("--phone-art-w")).toBe("109vw");
-    expect(popup).toHaveClass("max-sm:overflow-x-hidden");
   });
 
   it("measures the paper and header from the photo's own height, so they stay put when the middle stretches", async () => {

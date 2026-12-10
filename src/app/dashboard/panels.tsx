@@ -8,6 +8,7 @@ import {
   AFFIRMATION_INK_CLASS,
   AFFIRMATION_LABEL_CLASS,
 } from "./overlays/affirmation-styles";
+import { AuraPhoto } from "./overlays/affirmations-art";
 
 type IntentionBreakdown = Awaited<ReturnType<typeof getWeeklyIntentionBreakdown>>;
 type WeeklyReviewStats = Awaited<ReturnType<typeof getWeeklyReviewStats>>;
@@ -80,13 +81,7 @@ export function AffirmationPanel({
         className={`group/affirmation relative mt-2 block ${AFFIRMATION_INK_CLASS}`}
       >
         <div className="relative overflow-hidden rounded-2xl shadow-[0_10px_24px_-12px_rgb(110_31_69/0.45)] ring-1 ring-white/70 transition group-hover/affirmation:shadow-[0_14px_28px_-12px_rgb(110_31_69/0.55)]">
-          <Image
-            src="/panel-art/affirmation-aura.jpg"
-            alt=""
-            fill
-            sizes="20rem"
-            className="object-cover"
-          />
+          <AuraPhoto sizes="20rem" blurClassName="blur-[3px]" />
           <div className="relative flex min-h-36 flex-col justify-center gap-2 px-4 pt-5 pb-6">
             <div className={`pr-12 ${AFFIRMATION_LABEL_CLASS}`}>Today</div>
             <p

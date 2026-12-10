@@ -83,7 +83,8 @@ function imageWidth(art: PanelArt, size: "side" | "center") {
  * `alignTop` puts it at the top (for pages that fill up, like a journal's).
  */
 export type PanelArt = {
-  src: string;
+  /** The photo. Not needed with `backdrop`, which draws the art instead. */
+  src?: string;
   width: number;
   height: number;
   paperArea: { top: number; right: number; bottom: number; left: number };
@@ -106,28 +107,35 @@ export type PanelArt = {
   stretchRows?: { top: number; bottom: number };
   /** The photo's plain colour, behind a phone page (see stretchRows). */
   backgroundColor?: string;
-  /** A phone page's photo width, in % of the screen (default 100); wider lets a see-through edge fall off it. */
-  phoneWidth?: number;
+  /**
+   * Center popups: art drawn in place of a photo (`width` and `height` still
+   * give its shape). On phones the popup becomes a full-screen page that
+   * scrolls over it, while it stays still behind, filling the screen.
+   */
+  backdrop?: React.ReactNode;
+  /** Drawn over the art, e.g. a flower in its corner, placing itself; it scrolls with a phone page. */
+  cornerPiece?: React.ReactNode;
   /** What scrolls off the paper's bottom edge fades out instead of being cut off. */
   fadeBottom?: boolean;
   /** Shows the title in the header, in this style, so it stays put while the paper scrolls. */
   titleClassName?: string;
 };
 
-// Rows outside a stretching band keep their size, so measure them in the
-// photo's own height (--art-h), not the popup's.
+// On a phone page the popup grows past the photo's height, so rows are
+// measured in the photo's own height (--art-h), not the popup's.
 function rowOffset(art: PanelArt, size: "side" | "center", percent: number) {
-  return stretches(art, size) ? `calc(var(--art-h) * ${percent / 100})` : `${percent}%`;
+  return isPhonePage(art, size) ? `calc(var(--art-h) * ${percent / 100})` : `${percent}%`;
 }
 
-function stretches(art: PanelArt, size: "side" | "center") {
-  return size === "center" && Boolean(art.stretchRows);
+/** Whether the popup becomes a full-screen page on phones (see PHONE_PAGE_POPUP). */
+function isPhonePage(art: PanelArt, size: "side" | "center") {
+  return size === "center" && Boolean(art.stretchRows || art.backdrop);
 }
 
 // A CSS border image, so only the middle band stretches.
 function StretchingArt({ art }: { art: PanelArt }) {
   const rows = art.stretchRows!;
-  const { props } = getImageProps({ src: art.src, alt: "", width: art.width, height: art.height });
+  const { props } = getImageProps({ src: art.src!, alt: "", width: art.width, height: art.height });
   return (
     <div
       data-stretching-art
@@ -151,19 +159,23 @@ function artSizeStyle(art: PanelArt, size: "side" | "center"): React.CSSProperti
     ["--art-w" as string]: imageWidth(art, size),
     ["--art-h" as string]: `calc(var(--art-w) * ${art.height / art.width})`,
     ...(art.backgroundColor && { ["--art-bg" as string]: art.backgroundColor }),
-    ...(art.phoneWidth && { ["--phone-art-w" as string]: `${art.phoneWidth}vw` }),
   };
 }
 
-// Stretching art on a phone: the popup fills the screen and is itself the
+// A phone page: the popup fills the screen and is itself the
 // scroll box (iPhones wouldn't scroll a box inside it), and the paper joins
 // the page, its margins taken from paperArea. It doesn't bounce past its
 // ends, which would show the page behind.
 const PHONE_PAGE_POPUP =
-  "max-sm:fixed max-sm:inset-0 max-sm:overflow-x-hidden max-sm:overflow-y-auto max-sm:overscroll-none max-sm:bg-(--art-bg) max-sm:[--art-w:var(--phone-art-w,100vw)]!";
-const PHONE_PAGE_FRAME = "max-sm:flex max-sm:min-h-full max-sm:w-(--art-w) max-sm:flex-col";
+  "max-sm:fixed max-sm:inset-0 max-sm:overflow-y-auto max-sm:overscroll-none max-sm:bg-(--art-bg) max-sm:[--art-w:100vw]!";
+const PHONE_PAGE_FRAME = "max-sm:flex max-sm:min-h-full max-sm:flex-col";
 const PHONE_PAGE_PAPER =
   "max-sm:static max-sm:flex-1 max-sm:overflow-visible max-sm:mt-(--paper-top) max-sm:mr-(--paper-right) max-sm:mb-(--paper-bottom) max-sm:ml-(--paper-left)";
+
+// Written out in full so Tailwind finds them.
+const FADE_BOTTOM = "[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]";
+const FADE_BOTTOM_WIDE = "sm:[mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]";
+const FADE_SCREEN_BOTTOM_PHONE = "max-sm:[mask-image:linear-gradient(to_bottom,black_calc(100%-2.5rem),transparent)]";
 
 /** Where the paper sits on the photo; on a phone page, its margins (see PHONE_PAGE_PAPER). */
 function paperStyle(art: PanelArt, size: "side" | "center"): React.CSSProperties {
@@ -175,7 +187,7 @@ function paperStyle(art: PanelArt, size: "side" | "center"): React.CSSProperties
   };
   return {
     ...edges,
-    ...(stretches(art, size) && {
+    ...(isPhonePage(art, size) && {
       ["--paper-top" as string]: edges.top,
       ["--paper-right" as string]: edges.right,
       ["--paper-bottom" as string]: edges.bottom,
@@ -232,7 +244,9 @@ export function Sheet({
   // No ✕: the header's Back button closes the popup from its first screen,
   // and the backdrop, a swipe or Escape still do too.
   const lined = Boolean(imageBacked && backgroundImage.ruledLines);
-  const stretching = Boolean(imageBacked && stretches(backgroundImage, size));
+  const phonePage = Boolean(imageBacked && isPhonePage(backgroundImage, size));
+  // What scrolls off the bottom fades out: the paper's edge, or a phone page's screen edge.
+  const fade = imageBacked && backgroundImage.fadeBottom;
 
   // Only the popup scrolls while it's open (globals.css also hides the scrollbars behind).
   useEffect(() => (open ? freezePage() : undefined), [open]);
@@ -275,7 +289,14 @@ export function Sheet({
       swipeDirection="right"
     >
       <Drawer.Portal>
-        <Drawer.Backdrop className="fixed inset-0 z-40 bg-black/40 transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0" />
+        <Drawer.Backdrop className="fixed inset-0 z-40 bg-black/40 transition-opacity duration-300 data-ending-style:opacity-0 data-starting-style:opacity-0">
+          {/* A phone page's drawn art fills the screen behind it, and fades with it on close. */}
+          {phonePage && backgroundImage?.backdrop && (
+            <div aria-hidden className="absolute inset-0 sm:hidden">
+              {backgroundImage.backdrop}
+            </div>
+          )}
+        </Drawer.Backdrop>
         <Drawer.Viewport
           className={cn("fixed inset-0 z-50 flex", VIEWPORT_CLASSES[size])}
         >
@@ -289,16 +310,21 @@ export function Sheet({
                 "isolate relative outline-none",
                 ICONS_IGNORE_TOUCH,
                 IMAGE_POPUP_CLASSES[size],
-                stretching && PHONE_PAGE_POPUP,
+                phonePage && PHONE_PAGE_POPUP,
+                phonePage && fade && FADE_SCREEN_BOTTOM_PHONE,
               )}
               style={artSizeStyle(backgroundImage, size)}
             >
-              <div className={cn("relative", stretching && PHONE_PAGE_FRAME)}>
-                {stretching ? (
+              <div className={cn("relative", phonePage && PHONE_PAGE_FRAME)}>
+                {backgroundImage.backdrop ? (
+                  <div aria-hidden className="pointer-events-none relative h-(--art-h) w-(--art-w) max-sm:hidden">
+                    {backgroundImage.backdrop}
+                  </div>
+                ) : backgroundImage.stretchRows && phonePage ? (
                   <StretchingArt art={backgroundImage} />
                 ) : (
                   <Image
-                    src={backgroundImage.src}
+                    src={backgroundImage.src!}
                     alt=""
                     width={backgroundImage.width}
                     height={backgroundImage.height}
@@ -322,6 +348,7 @@ export function Sheet({
                     {titleRow}
                   </div>
                 )}
+                {backgroundImage.cornerPiece}
                 {/* The popup is exactly the photo's size, so percentages
                     here line up with the photo's pixels at any screen size. */}
                 <div
@@ -329,9 +356,9 @@ export function Sheet({
                     // Photo popups only ever scroll up and down; long text wraps instead.
                     "absolute z-10 flex flex-col overflow-x-hidden overflow-y-auto overscroll-contain text-popover-foreground",
                     lined ? "px-2" : "gap-4 p-4 sm:p-6",
-                    stretching && PHONE_PAGE_PAPER,
-                    backgroundImage.fadeBottom &&
-                      "pb-6 [mask-image:linear-gradient(to_bottom,black_calc(100%-1.5rem),transparent)]",
+                    phonePage && PHONE_PAGE_PAPER,
+                    fade && "pb-6",
+                    fade && (phonePage ? FADE_BOTTOM_WIDE : FADE_BOTTOM),
                   )}
                   style={paperStyle(backgroundImage, size)}
                 >
