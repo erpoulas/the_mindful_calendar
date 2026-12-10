@@ -5,7 +5,7 @@ import { ProjectDueDate } from "@/app/dashboard/overlays/project-due-date";
 describe("ProjectDueDate", () => {
   it("saves a day picked in the date box and counts down to it straight away", async () => {
     // A save still on its way: the countdown must show before the server answers.
-    const saveAction = vi.fn((_value: string) => new Promise<void>(() => {}));
+    const saveAction = vi.fn<(value: string) => Promise<void>>(() => new Promise<void>(() => {}));
     render(<ProjectDueDate dueDate="" today="2026-11-26" saveAction={saveAction} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Add a due date" }));

@@ -62,7 +62,7 @@ export function Checklist<Item extends ChecklistItem>({
   /** The blank line's hint and label, e.g. "New item". */
   addPlaceholder: string;
   /** Ticks an item off or back on; without it, items have no tick circle. */
-  toggleAction?: (itemId: string, listId: string) => Promise<void>;
+  toggleAction?: (itemId: string) => Promise<void>;
   addAction: (listId: string, formData: FormData) => Promise<void>;
   /** Quick lists only: turns an item into a post-it, taking it off the list. */
   promoteToPostItAction?: (itemId: string) => Promise<void>;
@@ -171,7 +171,7 @@ export function Checklist<Item extends ChecklistItem>({
                   className={CIRCLE_SLOT_CLASSES}
                   action={async () => {
                     changeList({ type: "toggle", id: item.id });
-                    await saveInBackground(() => toggleAction(item.id, listId));
+                    await saveInBackground(() => toggleAction(item.id));
                   }}
                 >
                   <button

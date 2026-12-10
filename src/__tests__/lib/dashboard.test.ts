@@ -8,7 +8,7 @@ import { addQuickListItem, createQuickList, toggleQuickListItem } from "@/lib/qu
 import { getWeeklyIntentionBreakdown, getWeeklyReviewStats } from "@/lib/dashboard";
 
 const referenceDate = new Date("2026-09-09T12:00:00Z"); // a Wednesday
-const { start: weekStart, end: weekEnd } = getWeekRange(referenceDate);
+const { start: weekStart } = getWeekRange(referenceDate);
 const beforeThisWeek = new Date(weekStart.getTime() - 24 * 60 * 60 * 1000);
 const duringThisWeek = new Date(weekStart.getTime() + 24 * 60 * 60 * 1000);
 

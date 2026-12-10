@@ -43,7 +43,7 @@ describe("Checklist", () => {
     fireEvent.click(screen.getAllByRole("button", { name: "Mark done" })[0]);
 
     expect(await screen.findAllByRole("button", { name: "Mark not done" })).toHaveLength(2);
-    expect(save.action).toHaveBeenCalledWith("a", "list-1");
+    expect(save.action).toHaveBeenCalledWith("a");
     save.finish();
   });
 

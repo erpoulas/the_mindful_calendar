@@ -70,7 +70,7 @@ export async function addQuickListItemAction(quickListId: string, formData: Form
   forgetStoredAfterSave(userId, ["quickLists", "postIts"]);
 }
 
-export async function toggleQuickListItemAction(itemId: string, quickListId: string) {
+export async function toggleQuickListItemAction(itemId: string) {
   const userId = await getCurrentUserId();
   await toggleQuickListItem(db, { userId, itemId });
 

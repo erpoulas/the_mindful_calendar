@@ -119,7 +119,7 @@ export async function addProjectTaskAction(projectId: string, formData: FormData
   forgetStoredAfterSave(userId, ["projects"]);
 }
 
-export async function toggleProjectTaskAction(taskId: string, projectId: string) {
+export async function toggleProjectTaskAction(taskId: string) {
   const userId = await getCurrentUserId();
   await toggleProjectTask(db, { userId, taskId });
   forgetStoredAfterSave(userId, ["projects"]);
