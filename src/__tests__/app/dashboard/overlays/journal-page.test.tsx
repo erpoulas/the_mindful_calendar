@@ -119,3 +119,31 @@ describe("JournalPage", () => {
     await waitFor(() => expect(createAction).toHaveBeenCalledTimes(2));
   });
 });
+
+describe("JournalPage's writing box on browsers without field-sizing (older iPhone Safari)", () => {
+  it("grows to fit the writing instead of scrolling inside itself", () => {
+    vi.stubGlobal("CSS", { supports: () => false });
+    const scrollHeight = vi.spyOn(HTMLTextAreaElement.prototype, "scrollHeight", "get").mockReturnValue(480);
+    try {
+      renderPage();
+      fireEvent.change(writingBoxes()[0], { target: { value: "Line\n".repeat(20) } });
+
+      expect(writingBoxes()[0].style.height).toBe("480px");
+    } finally {
+      scrollHeight.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
+  it("leaves it to the browser where field-sizing works", () => {
+    vi.stubGlobal("CSS", { supports: () => true });
+    try {
+      renderPage();
+      fireEvent.change(writingBoxes()[0], { target: { value: "Hello" } });
+
+      expect(writingBoxes()[0].style.height).toBe("");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+});

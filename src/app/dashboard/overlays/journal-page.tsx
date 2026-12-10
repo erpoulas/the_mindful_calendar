@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react";
 import { Shuffle, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
@@ -90,6 +90,16 @@ export function JournalPage({
   useEffect(() => {
     savedContent.current ??= serializeJournalPage(latestBlocks.current);
   }, []);
+
+  // Each box grows to fit its writing, so only the page scrolls. Where CSS's
+  // field-sizing doesn't work (older iPhone Safari), its height is set here.
+  useLayoutEffect(() => {
+    if (globalThis.CSS?.supports?.("field-sizing", "content")) return;
+    for (const box of boxes.current.values()) {
+      box.style.height = "auto";
+      box.style.height = `${box.scrollHeight}px`;
+    }
+  }, [blocks]);
 
   // Puts the cursor in a box that was just added or moved to.
   useEffect(() => {

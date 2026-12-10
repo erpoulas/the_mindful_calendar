@@ -240,6 +240,40 @@ describe("Sheet with lined art whose rows repeat on phones", () => {
   });
 });
 
+describe("Side sheet with art whose rows repeat on phones", () => {
+  it("is a full-screen page on phones too, scrolling as one", async () => {
+    const { baseElement } = render(
+      <Sheet
+        open
+        onOpenChange={() => {}}
+        title="Journals"
+        backgroundImage={{ ...NOTEBOOK_ART, repeatRows: { src: "/panel-art/journal-repeat.png", top: 67, height: 23 } }}
+      >
+        <p>Page</p>
+      </Sheet>,
+    );
+    const paper = (await screen.findByText("Page")).closest<HTMLElement>(".overflow-y-auto")!;
+    const popup = baseElement.querySelector<HTMLElement>("[role=dialog]")!;
+
+    expect(popup).toHaveClass("max-sm:fixed", "max-sm:inset-0", "max-sm:overflow-y-auto");
+    // Not centred like a side photo: that would shrink it to its content instead of the screen.
+    expect(popup).toHaveClass("max-sm:self-auto");
+    expect(paper).toHaveClass("max-sm:static", "max-sm:overflow-visible");
+    expect(popup.querySelector("[data-repeating-art]")).not.toBeNull();
+  });
+
+  it("stays a photo-sized side popup otherwise", async () => {
+    const { baseElement } = render(
+      <Sheet open onOpenChange={() => {}} title="Journals" backgroundImage={NOTEBOOK_ART}>
+        <p>Page</p>
+      </Sheet>,
+    );
+    await screen.findByText("Page");
+
+    expect(baseElement.querySelector("[role=dialog]")).not.toHaveClass("max-sm:fixed");
+  });
+});
+
 describe("Sheet with art whose middle stretches on phones", () => {
   const MENU_ART = {
     src: "/panel-art/dopamine-menu-card.png",

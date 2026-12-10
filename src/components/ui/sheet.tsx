@@ -106,7 +106,7 @@ export type PanelArt = {
    */
   stretchRows?: { top: number; bottom: number };
   /**
-   * Center popups: on phones the popup fills the screen and scrolls as one
+   * On phones the popup fills the screen and scrolls as one
    * page, and this strip, cut from the photo `top`% down and `height`% tall,
    * repeats from there to the page's bottom (stretching would bend the ruled
    * lines). On lined art make it a whole number of lines tall.
@@ -136,7 +136,7 @@ function rowOffset(art: PanelArt, size: "side" | "center", percent: number) {
 
 /** Whether the popup becomes a full-screen page on phones (see PHONE_PAGE_POPUP). */
 function isPhonePage(art: PanelArt, size: "side" | "center") {
-  return size === "center" && Boolean(art.stretchRows || art.backdrop || art.repeatRows);
+  return Boolean(art.repeatRows || (size === "center" && (art.stretchRows || art.backdrop)));
 }
 
 // Tiled down a phone page below the photo's own copy of the strip, which it
@@ -192,9 +192,10 @@ function artSizeStyle(art: PanelArt, size: "side" | "center"): React.CSSProperti
 // A phone page: the popup fills the screen and is itself the
 // scroll box (iPhones wouldn't scroll a box inside it), and the paper joins
 // the page, its margins taken from paperArea. It doesn't bounce past its
-// ends, which would show the page behind.
+// ends, which would show the page behind. self-auto undoes a side photo's
+// centring, which would shrink a fixed box to its content.
 const PHONE_PAGE_POPUP =
-  "max-sm:fixed max-sm:inset-0 max-sm:overflow-y-auto max-sm:overscroll-none max-sm:bg-(--art-bg) max-sm:[--art-w:100vw]!";
+  "max-sm:fixed max-sm:inset-0 max-sm:self-auto max-sm:overflow-y-auto max-sm:overscroll-none max-sm:bg-(--art-bg) max-sm:[--art-w:100vw]!";
 const PHONE_PAGE_FRAME = "max-sm:flex max-sm:min-h-full max-sm:flex-col";
 const PHONE_PAGE_PAPER =
   "max-sm:static max-sm:flex-1 max-sm:overflow-visible max-sm:mt-(--paper-top) max-sm:mr-(--paper-right) max-sm:mb-(--paper-bottom) max-sm:ml-(--paper-left)";
