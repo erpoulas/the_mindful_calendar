@@ -9,6 +9,8 @@ import { affirmationsQuery } from "@/lib/affirmations-store";
 import { readDopamineMenu } from "@/lib/dopamine-menu-board";
 import { dopamineMenuQuery } from "@/lib/dopamine-menu-store";
 import { intentionsQuery } from "@/lib/intentions-store";
+import { readProjectsBoard } from "@/lib/projects-board";
+import { projectSessionsQuery, projectsQuery } from "@/lib/projects-store";
 import { quickListsQuery } from "@/lib/quick-lists-store";
 import { calendarEventsQuery } from "@/lib/calendar-store";
 import { calendarParamsFrom, calendarView } from "@/lib/calendar-view";
@@ -23,6 +25,7 @@ import {
   storedDashboardPreferences,
   storedIntentions,
   storedJournalSchedules,
+  storedProjectSessions,
   storedQuickListsWithItems,
   storedPostIts,
   storedSettings,
@@ -76,6 +79,7 @@ export default async function DashboardPage({
     storedQuickListsWithItems(userId),
     readDopamineMenu(userId),
     storedIntentions(userId),
+    storedProjectSessions(userId),
   ]);
   timezoneFreeQueries.catch(() => {});
 
@@ -93,11 +97,13 @@ export default async function DashboardPage({
   // to the database to every page load.
   const [
     affirmations,
+    projects,
     reviewStats,
     events,
-    [{ hiddenPanels, panelOrder }, postIts, googleConnection, cookieStore, journalSchedules, quickLists, dopamineMenu, intentions],
+    [{ hiddenPanels, panelOrder }, postIts, googleConnection, cookieStore, journalSchedules, quickLists, dopamineMenu, intentions, projectSessions],
   ] = await Promise.all([
     readAffirmationsBoard(userId, timeZone),
+    readProjectsBoard(userId, { timezone: savedTimeZone, use24HourClock: displaySettings.use24HourClock }),
     // Always this week's (the panels say "this week"), whichever week is on
     // screen. Also holds the intention breakdown, so it isn't fetched twice.
     storedWeeklyReviewStats(userId, getWeekRange(today).start),
@@ -114,6 +120,8 @@ export default async function DashboardPage({
   store.setQueryData(quickListsQuery.queryKey, quickLists);
   store.setQueryData(dopamineMenuQuery.queryKey, dopamineMenu);
   store.setQueryData(intentionsQuery.queryKey, intentions);
+  store.setQueryData(projectsQuery.queryKey, projects);
+  store.setQueryData(projectSessionsQuery.queryKey, projectSessions);
 
   // Only nudge when connecting would actually work (the Google env vars are
   // set) and the user hasn't already closed the banner.

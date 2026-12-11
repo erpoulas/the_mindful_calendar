@@ -1,25 +1,13 @@
-import { notFound } from "next/navigation";
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { useSearchParams } from "next/navigation";
 import { Flag, Trophy } from "lucide-react";
-import {
-  addProjectTaskAction,
-  completeProjectAction,
-  createProjectAction,
-  deleteProjectAction,
-  deleteProjectTaskAction,
-  pauseProjectAction,
-  renameProjectAction,
-  resumeProjectAction,
-  setProjectDueDateAction,
-  setProjectIntentionsAction,
-  toggleProjectTaskAction,
-  updateProjectEndGoalAction,
-  updateProjectTaskTextAction,
-} from "@/app/actions/projects";
 import { scheduleProjectTaskNowAction } from "@/app/actions/schedule-now";
-import { getCurrentUserId } from "@/lib/auth";
 import { getWeekRange } from "@/lib/calendar-week";
 import { calendarEventHref, dashboardRoutes } from "@/lib/dashboard-routes";
 import { findIntentionColor } from "@/lib/intention-colors";
+import { intentionsQuery } from "@/lib/intentions-store";
 import { dueDateInputValue, formatDueDate, sortByDueSoonest } from "@/lib/project-due-date";
 import {
   describeLastWorked,
@@ -29,16 +17,13 @@ import {
   summarizeProjectTime,
   wholeDaysBetween,
 } from "@/lib/project-progress";
-import {
-  storedIntentions,
-  storedProjectDetail,
-  storedProjects,
-  storedProjectSessions,
-  storedSettings,
-  storedTimezone,
-} from "@/lib/stored-reads";
+import type { StoredProject } from "@/lib/projects-board";
+import { projectSessionsQuery, projectsQuery, type ProjectSession } from "@/lib/projects-store";
 import { pickTabs, RECENT_TAB_COUNT } from "@/lib/recent-tabs";
 import { toWallClockDate } from "@/lib/wall-clock";
+import { showAddress } from "../browser-link";
+import { useClosePanel } from "../panel-sheet";
+import { PanelLoading } from "../panel-loading";
 import { AllProjects } from "./all-projects";
 import { Checklist } from "./checklist";
 import { EditableName } from "./editable-name";
@@ -51,9 +36,13 @@ import { ProjectDueDate } from "./project-due-date";
 import { type FolderTabsOpen, ProjectFolderTabs } from "./project-folder-tabs";
 import { ProjectSessions } from "./project-sessions";
 import { ProjectStatusControls } from "./project-status";
+import { useProjectSaves } from "./use-project-saves";
 
-type Session = Awaited<ReturnType<typeof storedProjectSessions>>[number];
+type Session = ProjectSession;
+
 type Clock = { now: Date; weekStart: Date; weekEnd: Date };
+
+const textOf = (formData: FormData, field = "text") => String(formData.get(field) ?? "").trim();
 
 /** Minutes put into one project, this week and in all. */
 function timeFor(projectId: string, sessions: Session[], clock: Clock) {
@@ -104,37 +93,24 @@ function finishedSummary(
  * the due-date countdown) and the next task to do. Everything is edited in
  * place.
  */
-export async function ProjectsView({
-  activeId,
-  show = "project",
-}: {
-  activeId?: string;
-  /** A project (the picked or first one), a blank new one, or every project. */
-  show?: "project" | "new" | "all";
-}) {
-  const userId = await getCurrentUserId();
-  const wantsProject = show === "project";
-  // With a project picked in the URL, load it alongside the rest. Otherwise
-  // the first one in progress is shown, which needs the list first.
-  const [projects, intentions, sessions, timeZone, { use24HourClock }, pickedProject] = await Promise.all([
-    storedProjects(userId),
-    storedIntentions(userId),
-    storedProjectSessions(userId),
-    storedTimezone(userId),
-    storedSettings(userId),
-    wantsProject && activeId ? storedProjectDetail(userId, activeId) : null,
-  ]);
+export function ProjectsView() {
+  const search = useSearchParams();
+  const { data: board } = useQuery(projectsQuery);
+  const { data: intentions } = useQuery(intentionsQuery);
+  // Calendar saves change these, so they're loaded again on each opening.
+  const { data: sessions = [] } = useQuery({ ...projectSessionsQuery, refetchOnMount: "always" });
+  const saves = useProjectSaves();
+  if (!board || !intentions) return <PanelLoading />;
+
+  const view = search.get("view");
+  const show = view === "new" || view === "all" ? view : "project";
+  const activeId = search.get("id");
+  const { projects, timeZone, use24HourClock } = board;
   const activeProjects = sortByDueSoonest(projects.filter((saved) => saved.status !== "COMPLETED"));
   const finishedProjects = projects.filter((saved) => saved.status === "COMPLETED");
-  const firstId = activeProjects[0]?.id;
-  const project = !wantsProject
-    ? null
-    : activeId
-      ? pickedProject
-      : firstId
-        ? await storedProjectDetail(userId, firstId)
-        : null;
-  if (wantsProject && activeId && !project) notFound();
+  // With none picked in the address, the first one in progress.
+  const project =
+    show !== "project" ? null : activeId ? projects.find((saved) => saved.id === activeId) : activeProjects[0];
 
   // Event times are wall-clock, so "now" is too (see AGENTS.md).
   const now = toWallClockDate(new Date(), timeZone);
@@ -155,20 +131,31 @@ export async function ProjectsView({
     name: intention.name,
     colorHex: findIntentionColor(intention.color)?.hex ?? null,
   }));
+  const withTaskCounts = (saved: StoredProject) => ({
+    ...saved,
+    tasksDone: saved.tasks.filter((task) => task.done).length,
+    tasksTotal: saved.tasks.length,
+  });
 
   return (
     <div className="flex flex-col gap-5">
       <ProjectFolderTabs
-        projects={pickTabs(activeProjects, project?.id).tabs}
+        projects={pickTabs(activeProjects, project?.id).tabs.map(withTaskCounts)}
         showMore={activeProjects.length > RECENT_TAB_COUNT || finishedProjects.length > 0}
         open={open}
       />
 
-      {show === "new" && <NewProjectForm intentions={intentionChoices} createAction={createProjectAction} />}
+      {show === "new" && (
+        <NewProjectForm
+          intentions={intentionChoices}
+          // Starts it, then opens it straight away.
+          onCreate={(details) => showAddress(dashboardRoutes.projects(saves.createProject(details)))}
+        />
+      )}
 
       {show === "all" && (
         <AllProjects
-          active={activeProjects.map((saved) => ({
+          active={activeProjects.map(withTaskCounts).map((saved) => ({
             id: saved.id,
             title: saved.title,
             tasksDone: saved.tasksDone,
@@ -176,8 +163,8 @@ export async function ProjectsView({
             due: saved.dueDate ? formatDueDate(saved.dueDate) : null,
           }))}
           // Newest finish first.
-          finished={finishedProjects
-            .toSorted((a, b) => (b.completedAt?.getTime() ?? 0) - (a.completedAt?.getTime() ?? 0))
+          finished={[...finishedProjects]
+            .sort((a, b) => (b.completedAt?.getTime() ?? 0) - (a.completedAt?.getTime() ?? 0))
             .map((saved) => ({
               id: saved.id,
               title: saved.title,
@@ -185,14 +172,14 @@ export async function ProjectsView({
               summary: finishedSummary(
                 saved,
                 timeFor(saved.id, sessions, clock).totalMinutes,
-                saved.tasksDone,
+                saved.tasks.filter((task) => task.done).length,
                 timeZone,
               ),
             }))}
         />
       )}
 
-      {wantsProject && !project && (
+      {show === "project" && !activeId && !project && (
         <PopupEmptyState
           message={
             finishedProjects.length > 0
@@ -220,13 +207,12 @@ export async function ProjectsView({
           )}
           today={now.toISOString().slice(0, 10)}
           timeZone={timeZone}
+          saves={saves}
         />
       )}
     </div>
   );
 }
-
-type ProjectDetail = NonNullable<Awaited<ReturnType<typeof storedProjectDetail>>>;
 
 function ProjectPage({
   project,
@@ -236,8 +222,9 @@ function ProjectPage({
   lastWorked,
   today,
   timeZone,
+  saves,
 }: {
-  project: ProjectDetail;
+  project: StoredProject;
   intentionChoices: IntentionChoice[];
   time: { weekMinutes: number; totalMinutes: number };
   sessionList: ReturnType<typeof sessionListFor>;
@@ -246,7 +233,9 @@ function ProjectPage({
   /** The user's today, e.g. "2026-11-26", for the due-date countdown. */
   today: string;
   timeZone: string;
+  saves: ReturnType<typeof useProjectSaves>;
 }) {
+  const closePanel = useClosePanel();
   const finished = project.status === "COMPLETED";
   const tasksDone = project.tasks.filter((task) => task.done).length;
   const nextTask = project.tasks.find((task) => !task.done);
@@ -259,16 +248,19 @@ function ProjectPage({
           name={project.title}
           label="Project name"
           fieldName="title"
-          renameAction={renameProjectAction}
+          renameAction={async (id, formData) => saves.changeProject(id, { title: textOf(formData, "title") })}
           className={`${pageHeadingClassName} wrap-anywhere`}
         />
         <ProjectStatusControls
           projectId={project.id}
           status={project.status}
-          pauseAction={pauseProjectAction}
-          resumeAction={resumeProjectAction}
-          completeAction={completeProjectAction}
-          deleteAction={deleteProjectAction}
+          pauseAction={async (id) => saves.setStatus(id, "PAUSED")}
+          resumeAction={async (id) => saves.setStatus(id, "ACTIVE")}
+          completeAction={async (id) => saves.setStatus(id, "COMPLETED")}
+          deleteAction={async (id) => {
+            saves.deleteProject(id);
+            closePanel();
+          }}
         />
       </div>
 
@@ -281,7 +273,7 @@ function ProjectPage({
           label="End goal"
           fieldName="endGoal"
           as="p"
-          renameAction={updateProjectEndGoalAction}
+          renameAction={async (id, formData) => saves.changeProject(id, { endGoal: textOf(formData, "endGoal") })}
           className="text-lg font-medium leading-snug wrap-anywhere"
         />
       </div>
@@ -291,13 +283,13 @@ function ProjectPage({
           <ProjectDueDate
             dueDate={project.dueDate ? dueDateInputValue(project.dueDate) : ""}
             today={today}
-            saveAction={setProjectDueDateAction.bind(null, project.id)}
+            saveAction={async (dueDate) => saves.changeProject(project.id, { dueDate })}
           />
         )}
         <ProjectIntentionChips
           intentions={intentionChoices}
-          selectedIds={project.intentions.map((link) => link.intentionId)}
-          saveAction={setProjectIntentionsAction.bind(null, project.id)}
+          selectedIds={project.intentionIds}
+          saveAction={async (intentionIds) => saves.changeProject(project.id, { intentionIds })}
         />
       </div>
 
@@ -337,12 +329,15 @@ function ProjectPage({
 
       <Checklist
         listId={project.id}
-        items={project.tasks.map(({ id, text, done }) => ({ id, text, done }))}
+        items={project.tasks}
+        changesShowInItems
         addPlaceholder="New task"
-        toggleAction={toggleProjectTaskAction}
-        addAction={addProjectTaskAction}
-        editTextAction={updateProjectTaskTextAction}
-        deleteAction={deleteProjectTaskAction}
+        toggleAction={async (taskId) =>
+          saves.changeTask(taskId, { done: !project.tasks.some((task) => task.id === taskId && task.done) })
+        }
+        addAction={async (projectId, formData) => saves.addTask(projectId, textOf(formData))}
+        editTextAction={async (taskId, formData) => saves.changeTask(taskId, { text: textOf(formData) })}
+        deleteAction={async (taskId) => saves.deleteTask(taskId)}
         scheduleProjectId={project.id}
         startNowAction={scheduleProjectTaskNowAction}
         // A project just started is ready for its first task.

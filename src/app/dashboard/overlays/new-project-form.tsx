@@ -1,11 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
+import { z } from "zod";
 import { CalendarDays, Target } from "lucide-react";
-import type { ProjectFormState } from "@/app/actions/projects";
 import { Button } from "@/components/ui/button";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
+import { CreateProjectSchema } from "@/lib/project-schemas";
 import { IntentionChips, toggleIntentionId, type IntentionChoice } from "./intention-chips";
 import { pageHeadingClassName } from "./photo-page-styles";
 
@@ -18,21 +19,38 @@ const writeOnPageClass =
  * and optionally pick a due date. A project needs a name, a real end goal and
  * at least one intention, so it's only made once those are in.
  */
+type NewProject = { title: string; endGoal: string; intentionIds: string[]; dueDate: string };
+
 export function NewProjectForm({
   intentions,
-  createAction,
+  onCreate,
 }: {
   intentions: IntentionChoice[];
-  createAction: (state: ProjectFormState, formData: FormData) => Promise<ProjectFormState>;
+  /** Starts the project (it saves in the background). */
+  onCreate: (project: NewProject) => void;
 }) {
-  const [state, formAction, pending] = useActionState(createAction, undefined);
+  const [errors, setErrors] = useState<Partial<Record<keyof NewProject, string[]>>>({});
   const [title, setTitle] = useState("");
   const [endGoal, setEndGoal] = useState("");
   const [intentionIds, setIntentionIds] = useState<string[]>([]);
   const ready = title.trim() !== "" && endGoal.trim() !== "" && intentionIds.length > 0;
 
   return (
-    <form action={formAction} className="flex flex-col gap-4">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        // Checked here with the server's own rules, so it can open at once.
+        const checked = CreateProjectSchema.safeParse({
+          title,
+          endGoal,
+          intentionIds,
+          dueDate: String(new FormData(event.currentTarget).get("dueDate") ?? ""),
+        });
+        if (!checked.success) return setErrors(z.flattenError(checked.error).fieldErrors);
+        onCreate({ ...checked.data, dueDate: checked.data.dueDate ?? "" });
+      }}
+      className="flex flex-col gap-4"
+    >
       <div>
         <textarea
           name="title"
@@ -48,7 +66,7 @@ export function NewProjectForm({
           aria-label="Project name"
           className={`${pageHeadingClassName} ${writeOnPageClass} wrap-anywhere`}
         />
-        {state?.errors?.title && <p className="text-sm text-red-600">{state.errors.title[0]}</p>}
+        {errors.title && <p className="text-sm text-red-600">{errors.title[0]}</p>}
       </div>
 
       <div>
@@ -67,7 +85,7 @@ export function NewProjectForm({
             className={`${writeOnPageClass} text-[15px]`}
           />
         </label>
-        {state?.errors?.endGoal && <p className="text-sm text-red-600">{state.errors.endGoal[0]}</p>}
+        {errors.endGoal && <p className="text-sm text-red-600">{errors.endGoal[0]}</p>}
       </div>
 
       <div className="flex flex-col gap-1.5">
@@ -92,8 +110,8 @@ export function NewProjectForm({
         {intentionIds.map((id) => (
           <input key={id} type="hidden" name="intentionIds" value={id} />
         ))}
-        {state?.errors?.intentionIds && (
-          <p className="text-sm text-red-600">{state.errors.intentionIds[0]}</p>
+        {errors.intentionIds && (
+          <p className="text-sm text-red-600">{errors.intentionIds[0]}</p>
         )}
       </div>
 
@@ -103,8 +121,8 @@ export function NewProjectForm({
         <input type="date" name="dueDate" className="rounded-sm bg-primary/5 px-1 outline-none" />
       </label>
 
-      <Button type="submit" size="sm" disabled={!ready || pending} className="self-start rounded-full">
-        {pending ? "Starting..." : "Start project"}
+      <Button type="submit" size="sm" disabled={!ready} className="self-start rounded-full">
+        Start project
       </Button>
     </form>
   );

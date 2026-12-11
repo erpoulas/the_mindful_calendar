@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { CalendarClock, Flag, Plus, Trophy } from "lucide-react";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
+import { BrowserLink } from "../browser-link";
 import { softCardLinkClassName } from "./photo-page-styles";
 import { ProgressRing } from "./project-folder-tabs";
 
@@ -16,14 +16,13 @@ type FinishedProject = { id: string; title: string; endGoal: string; summary: st
 export function AllProjects({ active, finished }: { active: ActiveProject[]; finished: FinishedProject[] }) {
   return (
     <div className="flex flex-col gap-5">
-      <Link
+      <BrowserLink
         href={dashboardRoutes.newProject()}
-        prefetch
         className="flex min-h-11 items-center gap-2 self-start rounded-full border border-dashed border-amber-900/30 px-4 text-sm font-medium transition hover:bg-white/60"
       >
         <Plus className="size-4" aria-hidden />
         New project
-      </Link>
+      </BrowserLink>
 
       <section className="flex flex-col gap-2.5">
         <h3 id="projects-in-progress" className={SECTION_HEADING_CLASSES}>
@@ -35,7 +34,7 @@ export function AllProjects({ active, finished }: { active: ActiveProject[]; fin
           <ul aria-labelledby="projects-in-progress" className="flex flex-col gap-2.5">
             {active.map((project) => (
               <li key={project.id}>
-                <Link href={dashboardRoutes.projects(project.id)} prefetch className={`${softCardLinkClassName} px-4 py-3`}>
+                <BrowserLink href={dashboardRoutes.projects(project.id)} className={`${softCardLinkClassName} px-4 py-3`}>
                   <p className="font-heading text-xl tracking-wide uppercase wrap-anywhere">{project.title}</p>
                   <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     {project.tasksTotal > 0 && (
@@ -51,7 +50,7 @@ export function AllProjects({ active, finished }: { active: ActiveProject[]; fin
                       </span>
                     )}
                   </p>
-                </Link>
+                </BrowserLink>
               </li>
             ))}
           </ul>
@@ -66,7 +65,7 @@ export function AllProjects({ active, finished }: { active: ActiveProject[]; fin
           <ul aria-labelledby="projects-finished" className="flex flex-col gap-2.5">
             {finished.map((project) => (
               <li key={project.id}>
-                <Link href={dashboardRoutes.projects(project.id)} prefetch className={`${softCardLinkClassName} px-4 py-3`}>
+                <BrowserLink href={dashboardRoutes.projects(project.id)} className={`${softCardLinkClassName} px-4 py-3`}>
                   <p className="font-heading text-xl tracking-wide uppercase wrap-anywhere">{project.title}</p>
                   <p className="flex items-start gap-1.5 text-sm">
                     <Flag className="mt-0.5 size-3.5 shrink-0 text-amber-600" aria-hidden />
@@ -76,7 +75,7 @@ export function AllProjects({ active, finished }: { active: ActiveProject[]; fin
                     <Trophy className="size-3 shrink-0 text-amber-600" aria-hidden />
                     {project.summary}
                   </p>
-                </Link>
+                </BrowserLink>
               </li>
             ))}
           </ul>

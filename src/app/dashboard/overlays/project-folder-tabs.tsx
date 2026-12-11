@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Plus } from "lucide-react";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
+import { BrowserLink } from "../browser-link";
 
 // Manila folder tabs along the top of the sheet, like a filing folder: the
 // open one is white and runs into the page below (its bottom border is
@@ -61,11 +61,9 @@ export function ProjectFolderTabs({
       {projects.map((project) => {
         const isOpen = open?.kind === "project" && open.id === project.id;
         return (
-          <Link
+          <BrowserLink
             key={project.id}
             href={dashboardRoutes.projects(project.id)}
-            // Loads each tab while the popup is open, so switching is instant.
-            prefetch
             title={
               project.tasksTotal > 0
                 ? `${project.title} · ${project.tasksDone} of ${project.tasksTotal} tasks done`
@@ -77,29 +75,27 @@ export function ProjectFolderTabs({
             {project.tasksTotal > 0 && <ProgressRing done={project.tasksDone} total={project.tasksTotal} />}
             {/* Long names end in "…"; hovering shows the whole name. */}
             <span className="max-w-[9rem] truncate">{project.title}</span>
-          </Link>
+          </BrowserLink>
         );
       })}
       {showMore && (
-        <Link
+        <BrowserLink
           href={dashboardRoutes.allProjects()}
-          prefetch
           aria-current={open?.kind === "all" ? "page" : undefined}
           className={folderTabClassName(open?.kind === "all")}
         >
           More
-        </Link>
+        </BrowserLink>
       )}
-      <Link
+      <BrowserLink
         href={dashboardRoutes.newProject()}
-        prefetch
         aria-label="New project"
         title="New project"
         aria-current={open?.kind === "new" ? "page" : undefined}
         className={folderTabClassName(open?.kind === "new")}
       >
         <Plus className="size-4" aria-hidden />
-      </Link>
+      </BrowserLink>
     </nav>
   );
 }
