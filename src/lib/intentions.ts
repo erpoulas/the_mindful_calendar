@@ -3,8 +3,13 @@ import { getWeeklyEventCounts } from "./streak";
 
 export async function createIntention(
   client: DbClient,
-  data: { userId: string; name: string; color?: string },
+  data: { userId: string; name: string; color?: string; id?: string },
 ) {
+  // An id made in the browser: saving again returns the first copy.
+  if (data.id) {
+    const existing = await client.intention.findFirst({ where: { id: data.id, userId: data.userId } });
+    if (existing) return existing;
+  }
   return client.intention.create({ data });
 }
 
@@ -84,6 +89,13 @@ async function resendEventsToGoogle(client: DbClient, userId: string, intentionI
   });
 }
 
+/** Journal entries depend on the built-in Journal intention, so it can't be deleted. */
+export class JournalIntentionLockedError extends Error {
+  constructor() {
+    super("The automatic Journal intention can't be deleted");
+  }
+}
+
 export async function deleteIntention(
   client: DbClient,
   params: { userId: string; intentionId: string },
@@ -93,9 +105,7 @@ export async function deleteIntention(
   });
   if (!intention) return null;
 
-  if (intention.isSystem) {
-    throw new Error("The automatic Journal intention can't be deleted");
-  }
+  if (intention.isSystem) throw new JournalIntentionLockedError();
 
   await client.intention.delete({ where: { id: intention.id } });
   return intention;

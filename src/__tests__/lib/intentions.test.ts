@@ -415,3 +415,18 @@ describe("getOrCreateJournalIntention", () => {
     });
   });
 });
+
+describe("createIntention with the browser's id", () => {
+  it("makes it only once when saved again", async () => {
+    await withRollback(async (tx) => {
+      const id = "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f";
+
+      const first = await createIntention(tx, { userId: "test-user-1", id, name: "Health" });
+      const again = await createIntention(tx, { userId: "test-user-1", id, name: "Health" });
+
+      expect(first.id).toBe(id);
+      expect(again.id).toBe(id);
+      expect(await listIntentions(tx, "test-user-1")).toHaveLength(1);
+    });
+  });
+});
