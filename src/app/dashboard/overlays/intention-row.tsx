@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useOptimistic, useState } from "react";
+import { Pencil, Trash2 } from "lucide-react";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { buttonVariants } from "@/components/ui/button";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
@@ -58,27 +59,13 @@ export function IntentionRow({
           {name}
         </Link>
         {!isSystem && (
-          <>
-            <Link
-              href={dashboardRoutes.editIntention(id)}
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              Edit
-            </Link>
-            <form
-              action={async () => {
-                markDeleted(true);
-                await saveInBackground(() => deleteAction(id));
-              }}
-            >
-              <ConfirmSubmitButton
-                size="sm"
-                confirmMessage="Delete this intention? This can't be undone."
-              >
-                Delete
-              </ConfirmSubmitButton>
-            </form>
-          </>
+          <IntentionEditDeleteButtons
+            intentionId={id}
+            deleteAction={async () => {
+              markDeleted(true);
+              await saveInBackground(() => deleteAction(id));
+            }}
+          />
         )}
       </div>
       {pickingColor && (
@@ -97,5 +84,47 @@ export function IntentionRow({
         </form>
       )}
     </li>
+  );
+}
+
+// The icons stay small like the other popups' icon buttons; an invisible 8px
+// border around each makes the tap area about 44x44px.
+const LARGER_TAP_AREA = "relative after:absolute after:-inset-2";
+
+/**
+ * An intention's quiet pencil (edit) and trash can (delete, after a
+ * confirmation), on its row in the list and on its own screen.
+ */
+export function IntentionEditDeleteButtons({
+  intentionId,
+  deleteAction,
+}: {
+  intentionId: string;
+  deleteAction: () => Promise<void>;
+}) {
+  return (
+    // gap-4 so the two tap areas meet without overlapping.
+    <div className="flex shrink-0 items-center gap-4">
+      <Link
+        href={dashboardRoutes.editIntention(intentionId)}
+        aria-label="Edit"
+        title="Edit"
+        className={`${buttonVariants({ variant: "ghost", size: "icon-sm" })} ${LARGER_TAP_AREA}`}
+      >
+        <Pencil aria-hidden />
+      </Link>
+      <form action={deleteAction}>
+        <ConfirmSubmitButton
+          variant="ghost"
+          size="icon-sm"
+          aria-label="Delete"
+          title="Delete"
+          className={`text-destructive ${LARGER_TAP_AREA}`}
+          confirmMessage="Delete this intention? This can't be undone."
+        >
+          <Trash2 aria-hidden />
+        </ConfirmSubmitButton>
+      </form>
+    </div>
   );
 }

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   createIntentionAction,
@@ -6,8 +5,6 @@ import {
   updateIntentionAction,
   updateIntentionColorAction,
 } from "@/app/actions/intentions";
-import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
-import { buttonVariants } from "@/components/ui/button";
 import { getCurrentUserId } from "@/lib/auth";
 import { storedIntentions, storedTimezone } from "@/lib/stored-reads";
 import { db } from "@/lib/db";
@@ -16,7 +13,7 @@ import { getIntentionDetail } from "@/lib/intentions";
 import { findListNeighbors } from "@/lib/list-neighbors";
 import { toWallClockDate } from "@/lib/wall-clock";
 import { IntentionForm } from "./intention-form";
-import { IntentionRow } from "./intention-row";
+import { IntentionEditDeleteButtons, IntentionRow } from "./intention-row";
 import { PopupListNavigation } from "./popup-list-navigation";
 
 export async function IntentionsListView() {
@@ -77,19 +74,10 @@ export async function IntentionDetailView({ id }: { id: string }) {
       <h2 className="text-lg font-semibold">{detail.intention.name}</h2>
 
       {!detail.intention.isSystem && (
-        <div className="flex gap-2">
-          <Link
-            href={dashboardRoutes.editIntention(detail.intention.id)}
-            className={buttonVariants({ variant: "outline", size: "sm" })}
-          >
-            Edit
-          </Link>
-          <form action={deleteIntentionAction.bind(null, detail.intention.id)}>
-            <ConfirmSubmitButton confirmMessage="Delete this intention? This can't be undone.">
-              Delete
-            </ConfirmSubmitButton>
-          </form>
-        </div>
+        <IntentionEditDeleteButtons
+          intentionId={detail.intention.id}
+          deleteAction={deleteIntentionAction.bind(null, detail.intention.id)}
+        />
       )}
 
       <div>
