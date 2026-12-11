@@ -178,7 +178,6 @@ Sections follow the build order in [project-summary.md](./project-summary.md).
 
 ## Instant app (browser data store, background saves)
 Make every screen show up at once and save in the background, like Google Calendar. The design and the reasons are in project-summary.md, "Instant app plan". Do these in order; the popup tasks can run in parallel once the groundwork is done.
-- [ ] Affirmations popup and sidebar card on the browser store, saving in the background (requested 2026-12-09) (claimed: agent-3, 2026-12-10)
 - [ ] Quick Lists popup on the browser store, saving in the background (requested 2026-12-09)
 - [ ] Dopamine menu popup on the browser store, saving in the background (requested 2026-12-09)
 - [ ] Journals popup on the browser store, saving in the background (requested 2026-12-09)
@@ -193,6 +192,7 @@ Make every screen show up at once and save in the background, like Google Calend
 - [x] Measure first: time the main clicks (open each popup, flip weeks, switch week/month, create, edit and drag an event, add and tick list items, save a journal page) on the deployed app, note which ones wait on the server and why, and record the numbers in project-summary.md as the baseline to beat (requested 2026-12-09) (done: 8e02b3f)
 - [x] Groundwork: add TanStack Query (one shared store for the dashboard) and a standard way to build a feature's endpoints as Route Handlers that check the signed-in user, call the existing `src/lib/` functions and validate with the feature's Zod schemas; with tests and a short how-to in AGENTS.md (requested 2026-12-09) (done: 663ac90)
 - [x] Calendar on the browser store: load the surrounding weeks of events at startup and keep neighbouring weeks preloaded, so flipping weeks and switching week/month read from the store; dragging and the New/Edit event form save in the background with undo. Keep Google sync working (requested 2026-12-09) (done: 25065f9, 054aefc, 2c73bf0, 5cc7623)
+- [x] Affirmations popup and sidebar card on the browser store, saving in the background (requested 2026-12-09) (done: f3f2b2d, 71ce5b4)
 
 ## Sign-in polish
 - [x] Password preview: a show/hide (eye) toggle on password fields (done: 7cb694b)
