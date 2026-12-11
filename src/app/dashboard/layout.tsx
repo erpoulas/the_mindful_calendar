@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { Toaster } from "sonner";
 import { RememberCalendarUrl } from "./calendar-location";
 import { GuidedTour } from "./guided-tour";
 import { PopupHistoryProvider } from "./popup-history";
@@ -25,6 +26,8 @@ export default function DashboardLayout({ children, panel }: LayoutProps<"/dashb
         <Suspense fallback={null}>
           <GuidedTour />
         </Suspense>
+        {/* Messages such as "Couldn't move …" when a background save fails. */}
+        <Toaster position="top-center" />
       </div>
     </QueryProvider>
   );

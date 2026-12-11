@@ -1,28 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { applyEventMoves, sortByOrder } from "@/lib/dropped-positions";
-
-describe("applyEventMoves", () => {
-  const nine = new Date("2026-11-19T09:00:00Z");
-  const ten = new Date("2026-11-19T10:00:00Z");
-  const events = [
-    { id: "a", title: "A", startAt: nine, endAt: ten },
-    { id: "b", title: "B", startAt: nine, endAt: null },
-  ];
-
-  it("moves only the events that were dropped", () => {
-    const newStart = new Date("2026-11-20T14:00:00Z");
-    const newEnd = new Date("2026-11-20T15:00:00Z");
-
-    const moved = applyEventMoves(events, { a: { startAt: newStart, endAt: newEnd } });
-
-    expect(moved[0]).toEqual({ id: "a", title: "A", startAt: newStart, endAt: newEnd });
-    expect(moved[1]).toBe(events[1]);
-  });
-
-  it("returns the events unchanged when nothing was dropped", () => {
-    expect(applyEventMoves(events, {})).toEqual(events);
-  });
-});
+import { sortByOrder } from "@/lib/dropped-positions";
 
 describe("sortByOrder", () => {
   const items = [{ id: "a" }, { id: "b" }, { id: "c" }];

@@ -16,7 +16,6 @@ import {
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
-import { moveCalendarEventAction } from "@/app/actions/calendar-events";
 import { reorderPanelsAction } from "@/app/actions/dashboard";
 import { reorderPostItsAction } from "@/app/actions/post-its";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
@@ -25,6 +24,7 @@ import { movableEvents } from "./calendar";
 import { useCalendar } from "./calendar-provider";
 import { DroppedPositionsContext } from "./dropped-positions-context";
 import { PostItVisual } from "./post-it-column";
+import { useMoveEvent } from "./use-event-saves";
 import {
   HOUR_HEIGHT,
   SNAP_MINUTES,
@@ -73,16 +73,13 @@ export function CalendarDndProvider({
 }) {
   const router = useRouter();
   const events = movableEvents(useCalendar().events);
+  const moveEvent = useMoveEvent();
   const [isPending, startTransition] = useTransition();
   // Set inside the same transition as the save, so React drops it the
   // moment the action's response brings the saved page.
   const [droppedPositions, showDropped] = useOptimistic(
     noDroppedPositions,
-    (current, change: Partial<DroppedPositions>) => ({
-      ...current,
-      ...change,
-      eventMoves: { ...current.eventMoves, ...change.eventMoves },
-    }),
+    (current, change: Partial<DroppedPositions>) => ({ ...current, ...change }),
   );
   const [draggedPostItText, setDraggedPostItText] = useState<string | null>(null);
   const sensors = useSensors(
@@ -195,10 +192,8 @@ export function CalendarDndProvider({
       (newEndAt?.getTime() ?? null) === (dragged.endAt?.getTime() ?? null);
     if (unchanged) return;
 
-    startTransition(async () => {
-      showDropped({ eventMoves: { [dragged.id]: { startAt: newStartAt, endAt: newEndAt } } });
-      await moveCalendarEventAction(dragged.id, newStartAt, newEndAt);
-    });
+    // Moves at once in the store; saves in the background (useMoveEvent).
+    moveEvent.mutate({ eventId: dragged.id, startAt: newStartAt, endAt: newEndAt });
   }
 
   return (
