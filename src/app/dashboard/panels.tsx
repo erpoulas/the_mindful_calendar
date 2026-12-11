@@ -61,7 +61,7 @@ function PanelShell({
           title="Hide this panel"
           className="group/hide flex size-11 items-center justify-center"
         >
-          <span className="flex size-5 items-center justify-center rounded-full bg-neutral-500/70 text-white shadow-sm backdrop-blur-sm transition-colors group-hover/hide:bg-neutral-600/80">
+          <span className="flex size-5 items-center justify-center rounded-full bg-foreground/55 text-background shadow-sm backdrop-blur-sm transition-colors group-hover/hide:bg-foreground/75">
             <Minus className="size-3.5" strokeWidth={3} aria-hidden />
           </span>
         </button>
