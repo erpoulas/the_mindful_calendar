@@ -12,7 +12,14 @@ export async function createJournal(client: DbClient, data: { userId: string; na
 export async function listJournals(client: DbClient, userId: string) {
   return client.journal.findMany({
     where: { userId },
-    orderBy: { createdAt: "asc" },
+    orderBy: [{ lastOpenedAt: "desc" }, { createdAt: "desc" }],
+  });
+}
+
+export async function markJournalOpened(client: DbClient, params: { userId: string; journalId: string }) {
+  await client.journal.updateMany({
+    where: { id: params.journalId, userId: params.userId },
+    data: { lastOpenedAt: new Date() },
   });
 }
 

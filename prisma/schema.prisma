@@ -121,6 +121,9 @@ model Journal {
   userId    String
   name      String
   createdAt DateTime @default(now())
+  // When it was last on screen; the popup's tabs and "More" page show the
+  // most recent first. A new journal counts as just opened.
+  lastOpenedAt DateTime @default(now())
 
   prompts  JournalPrompt[]
   entries  JournalEntry[]

@@ -13,6 +13,7 @@ import {
   getJournalDetail,
   getRandomJournalPrompt,
   listJournals,
+  markJournalOpened,
   updateJournal,
   updateJournalEntry,
 } from "@/lib/journals";
@@ -35,6 +36,45 @@ describe("listJournals", () => {
       const result = await listJournals(tx, "test-user-1");
 
       expect(result.map((j) => j.name)).toEqual(["Mine"]);
+    });
+  });
+
+  it("returns the most recently opened first", async () => {
+    await withRollback(async (tx) => {
+      const gratitude = await createJournal(tx, { userId: "test-user-1", name: "Gratitude" });
+      await createJournal(tx, { userId: "test-user-1", name: "Dreams" });
+      await tx.journal.update({ where: { id: gratitude.id }, data: { lastOpenedAt: new Date("2020-01-01") } });
+
+      const result = await listJournals(tx, "test-user-1");
+
+      expect(result.map((j) => j.name)).toEqual(["Dreams", "Gratitude"]);
+    });
+  });
+});
+
+describe("markJournalOpened", () => {
+  it("moves the journal to the front of the recently opened order", async () => {
+    await withRollback(async (tx) => {
+      const gratitude = await createJournal(tx, { userId: "test-user-1", name: "Gratitude" });
+      await createJournal(tx, { userId: "test-user-1", name: "Dreams" });
+      await tx.journal.update({ where: { id: gratitude.id }, data: { lastOpenedAt: new Date("2020-01-01") } });
+
+      await markJournalOpened(tx, { userId: "test-user-1", journalId: gratitude.id });
+
+      const result = await listJournals(tx, "test-user-1");
+      expect(result[0].name).toBe("Gratitude");
+    });
+  });
+
+  it("leaves another user's journal alone", async () => {
+    await withRollback(async (tx) => {
+      const theirs = await createJournal(tx, { userId: "test-user-2", name: "Theirs" });
+      await tx.journal.update({ where: { id: theirs.id }, data: { lastOpenedAt: new Date("2020-01-01") } });
+
+      await markJournalOpened(tx, { userId: "test-user-1", journalId: theirs.id });
+
+      const after = await tx.journal.findUniqueOrThrow({ where: { id: theirs.id } });
+      expect(after.lastOpenedAt).toEqual(new Date("2020-01-01"));
     });
   });
 });
