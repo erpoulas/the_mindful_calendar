@@ -5,7 +5,9 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import type { listCalendarEvents } from "@/lib/calendar-events";
 import { fitEventCount } from "@/lib/calendar-month";
+import type { CalendarParams } from "@/lib/calendar-view";
 import { eventColor } from "@/lib/intention-colors";
+import { CalendarLink } from "./calendar-link";
 import { DROP_TARGET_CLASS, eventColorStyle, toDayKey } from "./time-grid";
 import { useWallClockNow } from "./use-wall-clock-now";
 
@@ -73,13 +75,14 @@ export function MonthDayCell({
   dayKey,
   dayNumber,
   inMonth,
-  weekStartHref,
+  week,
   events,
 }: {
   dayKey: string;
   dayNumber: number;
   inMonth: boolean;
-  weekStartHref: string;
+  /** The week this day is in, which its number and "+N more" open. */
+  week: CalendarParams;
   events: MonthEvent[];
 }) {
   const { setNodeRef, isOver } = useDroppable({ id: dayKey, data: { type: "day" } });
@@ -98,15 +101,15 @@ export function MonthDayCell({
         inMonth ? "" : "text-muted-foreground"
       } ${isOver ? DROP_TARGET_CLASS : inMonth ? "" : "bg-secondary"}`}
     >
-      <Link
+      <CalendarLink
         ref={dayNumberRef}
-        href={weekStartHref}
+        params={week}
         className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-full text-xs leading-none hover:underline ${
           isToday ? "bg-primary text-primary-foreground hover:no-underline" : ""
         }`}
       >
         {dayNumber}
-      </Link>
+      </CalendarLink>
       {events.slice(0, shownCount).map((event) => {
         const color = eventColor(event.intentions);
         return (
@@ -125,12 +128,12 @@ export function MonthDayCell({
         );
       })}
       {overflow > 0 && (
-        <Link
-          href={weekStartHref}
+        <CalendarLink
+          params={week}
           className="h-5 shrink-0 text-xs leading-5 text-muted-foreground hover:underline"
         >
           +{overflow} more
-        </Link>
+        </CalendarLink>
       )}
     </div>
   );

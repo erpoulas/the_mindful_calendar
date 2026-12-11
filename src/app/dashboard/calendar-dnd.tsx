@@ -21,13 +21,14 @@ import { reorderPanelsAction } from "@/app/actions/dashboard";
 import { reorderPostItsAction } from "@/app/actions/post-its";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
 import { noDroppedPositions, type DroppedPositions } from "@/lib/dropped-positions";
+import { movableEvents } from "./calendar";
+import { useCalendar } from "./calendar-provider";
 import { DroppedPositionsContext } from "./dropped-positions-context";
 import { PostItVisual } from "./post-it-column";
 import {
   HOUR_HEIGHT,
   SNAP_MINUTES,
   minutesSinceMidnightUTC,
-  type TimeGridEvent,
 } from "./time-grid";
 
 // Picks what a drag would land on. Each kind of item only considers the
@@ -60,19 +61,18 @@ const pickDropTarget: CollisionDetection = (args) => {
 };
 
 export function CalendarDndProvider({
-  events,
   postItIds,
   panelKeys,
   hiddenPanels,
   children,
 }: {
-  events: TimeGridEvent[];
   postItIds: string[];
   panelKeys: string[];
   hiddenPanels: string[];
   children: React.ReactNode;
 }) {
   const router = useRouter();
+  const events = movableEvents(useCalendar().events);
   const [isPending, startTransition] = useTransition();
   // Set inside the same transition as the save, so React drops it the
   // moment the action's response brings the saved page.

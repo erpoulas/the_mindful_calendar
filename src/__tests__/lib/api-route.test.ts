@@ -4,6 +4,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 import { ApiError, apiRoute, orNotFound } from "@/lib/api-route";
 import { findCurrentUserId } from "@/lib/auth";
+import { fromStoredJson } from "@/lib/stored-json";
 import { forgetStoredFromRoute } from "@/lib/stored-results";
 
 vi.mock("@/lib/auth", () => ({ findCurrentUserId: vi.fn(async () => "user-1") }));
@@ -33,6 +34,15 @@ describe("apiRoute", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ id: "item-1", text: "Milk" });
     expect(handle).toHaveBeenCalledWith({ userId: "user-1", input: { text: "Milk" } });
+  });
+
+  it("sends dates so the browser gets them back as dates (see stored-json.ts)", async () => {
+    const GET = apiRoute({ handle: async () => ({ startAt: new Date("2026-12-10T09:00:00Z") }) });
+
+    const response = await GET(request("GET", "/api/events"), noParams);
+
+    expect(fromStoredJson(await response.text())).toEqual({ startAt: new Date("2026-12-10T09:00:00Z") });
+    expect(response.headers.get("Content-Type")).toContain("application/json");
   });
 
   it("reads a GET's input from the query string", async () => {

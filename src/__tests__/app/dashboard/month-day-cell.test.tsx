@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { DndContext } from "@dnd-kit/core";
 import { MonthDayCell } from "@/app/dashboard/month-day-cell";
 
@@ -36,7 +36,7 @@ function renderDay(eventCount: number) {
         dayKey="2026-11-20"
         dayNumber={20}
         inMonth
-        weekStartHref="/dashboard?start=2026-11-20"
+        week={{ mode: "week", start: "2026-11-20" }}
         events={makeEvents(eventCount)}
       />
     </DndContext>,
@@ -62,6 +62,17 @@ describe("MonthDayCell", () => {
 
     expect(screen.getAllByText(/Event number/)).toHaveLength(2);
     expect(screen.getByText("+3 more")).toBeInTheDocument();
+  });
+
+  it("opens the day's week from +N more and the day number, right in the browser", () => {
+    fakeDayBox(20 + 3 * 24);
+    renderDay(5);
+    const pushState = vi.spyOn(window.history, "pushState").mockImplementation(() => {});
+
+    expect(screen.getByText("+3 more")).toHaveAttribute("href", "/dashboard?start=2026-11-20");
+    fireEvent.click(screen.getByText("20"));
+
+    expect(pushState).toHaveBeenCalledWith(null, "", "/dashboard?start=2026-11-20");
   });
 
   it("shows just +N more when only one line fits", () => {

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { ApiClient, ApiRequestError } from "@/lib/api-client";
+import { toStoredJson } from "@/lib/stored-json";
 
 function fakeFetch(status: number, body: unknown) {
   return vi.fn<(url: string, init?: RequestInit) => Promise<Response>>(async () =>
@@ -15,6 +16,14 @@ describe("ApiClient", () => {
 
     expect(events).toEqual([{ id: "e1" }]);
     expect(send).toHaveBeenCalledWith("/api/events?start=2026-12-07", expect.objectContaining({ method: "GET" }));
+  });
+
+  it("turns the dates an endpoint sent back into dates", async () => {
+    const send = vi.fn(async () => new Response(toStoredJson([{ startAt: new Date("2026-12-10T09:00:00Z") }])));
+
+    const events = await new ApiClient(send).get<{ startAt: Date }[]>("/api/events");
+
+    expect(events[0].startAt).toEqual(new Date("2026-12-10T09:00:00Z"));
   });
 
   it("sends a body as JSON", async () => {

@@ -128,6 +128,9 @@ await sleep(1500);
 await evaluate("document.querySelector('form button[type=submit]').click()");
 await waitFor(`location.pathname === '/dashboard' && ${IS_WEEK}`, 90000);
 await sleep(4000);
+// A new demo account opens the guided tour, whose card is a dialog too.
+await evaluate("[...document.querySelectorAll('button')].find((b) => b.textContent.trim() === 'Skip tour')?.click()");
+await sleep(1000);
 
 const ONLY = process.env.ONLY ? process.env.ONLY.split(",") : null;
 const runs = (section) => !ONLY || ONLY.includes(section);

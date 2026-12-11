@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { findCurrentUserId } from "./auth";
+import { toStoredJson } from "./stored-json";
 import { forgetStoredFromRoute, type StoredArea } from "./stored-results";
 
 /** A failure an endpoint means to report, such as "not found", with its HTTP status. */
@@ -64,7 +65,8 @@ export function apiRoute<Input = undefined, Output = unknown>(options: ApiRouteO
 
       const result = await options.handle({ userId, input });
       if (options.forgets) forgetStoredFromRoute(userId, options.forgets);
-      return NextResponse.json(result ?? null);
+      // Marked so the browser's ApiClient turns dates back into dates.
+      return new Response(toStoredJson(result), { headers: { "Content-Type": "application/json" } });
     } catch (error) {
       if (error instanceof ApiError) return errorResponse(error.status, error.message);
       console.error(error);

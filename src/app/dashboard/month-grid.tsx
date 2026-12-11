@@ -53,7 +53,7 @@ export function MonthGrid({
             dayKey={weekStartParam}
             dayNumber={date.getUTCDate()}
             inMonth={inMonth}
-            weekStartHref={`/dashboard?start=${weekStartParam}`}
+            week={{ mode: "week", start: weekStartParam }}
             // All of them: each day measures how many fit (MonthDayCell).
             events={dayEvents}
           />

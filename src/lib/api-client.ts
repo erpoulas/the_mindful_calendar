@@ -1,3 +1,5 @@
+import { fromStoredJson } from "./stored-json";
+
 /** The server turned a request down (4xx) or broke (5xx). */
 export class ApiRequestError extends Error {
   constructor(
@@ -51,12 +53,21 @@ export class ApiClient {
       headers: body === undefined ? undefined : { "Content-Type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    const answer: unknown = await response.json().catch(() => null);
+    const answer = readAnswer(await response.text());
     if (!response.ok) {
       const failure = (answer ?? {}) as { error?: string; fieldErrors?: Record<string, string[]> };
       throw new ApiRequestError(response.status, failure.error ?? "Something went wrong", failure.fieldErrors);
     }
     return answer as Result;
+  }
+}
+
+/** The endpoint's JSON, with its dates as dates (see apiRoute); null when it isn't JSON. */
+function readAnswer(text: string): unknown {
+  try {
+    return text ? fromStoredJson(text) : null;
+  } catch {
+    return null;
   }
 }
 
