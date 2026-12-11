@@ -24,7 +24,7 @@ const DOPAMINE_MENU_ART: PanelArt = {
 // is in the drawings' steel blue.
 export default function DopamineMenuLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PanelSheet open size="center" singleScreen title="Dopamine Menu" backgroundImage={DOPAMINE_MENU_ART}>
+    <PanelSheet open size="center" title="Dopamine Menu" backgroundImage={DOPAMINE_MENU_ART}>
       <div className="text-[#3b7399]">{children}</div>
     </PanelSheet>
   );

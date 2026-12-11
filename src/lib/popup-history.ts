@@ -1,7 +1,6 @@
-// The screens visited inside an open popup, so its back/forward buttons can
-// step through them like a browser's. The browser's own history can't do
-// this: going back from the popup's first screen would close the popup, and
-// a page can't ask the browser whether there's a screen to go forward to.
+// The screens visited inside an open popup, so its Back button can return
+// from an inner screen to the one you came from. The browser's own history
+// can't tell whether that screen was inside the popup.
 
 export type PopupHistory = {
   /** Popup URLs in the order they were visited. */
@@ -27,10 +26,22 @@ export function recordVisit(history: PopupHistory, url: string): PopupHistory {
   return { entries: [...entries.slice(0, index + 1), url], index: index + 1 };
 }
 
-export function canGoBack(history: PopupHistory) {
-  return history.index > 0;
+/**
+ * A screen a popup opens on top of its main one, like Edit project or the
+ * page of every list: its address has a ?view=. Switching tabs isn't one.
+ * The event popup's ?view= (new or edit) is its only screen.
+ */
+export function isInnerScreen(url: string) {
+  const { pathname, searchParams } = new URL(url, "http://localhost");
+  return pathname !== "/dashboard/event" && searchParams.has("view");
 }
 
-export function canGoForward(history: PopupHistory) {
-  return history.index < history.entries.length - 1;
+/**
+ * Where Back goes: from an inner screen, the screen you came from. Null
+ * means close the popup, back to the calendar.
+ */
+export function backTarget(history: PopupHistory): string | null {
+  const current = history.entries[history.index];
+  if (!current || !isInnerScreen(current) || history.index === 0) return null;
+  return history.entries[history.index - 1];
 }

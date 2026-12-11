@@ -7,7 +7,7 @@ import { AFFIRMATIONS_ART } from "../../overlays/affirmations-art";
 // is in one deep berry, which reads on every part of the pink.
 export default function AffirmationsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PanelSheet open size="center" singleScreen title="Affirmations" backgroundImage={AFFIRMATIONS_ART}>
+    <PanelSheet open size="center" title="Affirmations" backgroundImage={AFFIRMATIONS_ART}>
       <div className={AFFIRMATION_INK_CLASS}>{children}</div>
     </PanelSheet>
   );

@@ -4,7 +4,7 @@ import { createContext, useContext, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Sheet, type PanelArt } from "@/components/ui/sheet";
 import { getCalendarReturnUrl } from "./calendar-location";
-import { PopupHistoryButtons } from "./popup-history";
+import { PopupBackButton } from "./popup-history";
 
 const ClosePanel = createContext<() => void>(() => {});
 
@@ -14,8 +14,7 @@ export function useClosePanel() {
 }
 
 /**
- * The frame of a popup: its sheet, art, title and back/forward buttons
- * (Back on the first screen closes it). Each popup
+ * The frame of a popup: its sheet, art, title and Back button. Each popup
  * route renders it in its layout.tsx, so the frame stays on screen while you
  * move between that popup's screens, and Next can prefetch it before the
  * click (the content streams in behind the route's loading.tsx).
@@ -27,7 +26,6 @@ export function PanelSheet({
   hideVisibleTitle,
   size,
   backgroundImage,
-  singleScreen,
   children,
 }: {
   open: boolean;
@@ -38,8 +36,6 @@ export function PanelSheet({
   hideVisibleTitle?: boolean;
   size?: "side" | "wide" | "center";
   backgroundImage?: PanelArt;
-  /** A popup with no other screens: the header shows Back (to close) but no Forward. */
-  singleScreen?: boolean;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -70,7 +66,7 @@ export function PanelSheet({
       hideVisibleTitle={hideVisibleTitle}
       size={size}
       backgroundImage={backgroundImage}
-      headerStart={<PopupHistoryButtons onClose={close} singleScreen={singleScreen} />}
+      headerStart={<PopupBackButton onClose={close} />}
     >
       <ClosePanel value={close}>{children}</ClosePanel>
     </Sheet>

@@ -2,14 +2,9 @@
 
 import { createContext, useContext, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import {
-  canGoBack,
-  canGoForward,
-  emptyPopupHistory,
-  recordVisit,
-  type PopupHistory,
-} from "@/lib/popup-history";
+import { ChevronLeft } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { backTarget, emptyPopupHistory, recordVisit, type PopupHistory } from "@/lib/popup-history";
 
 const PopupHistoryContext = createContext<PopupHistory>(emptyPopupHistory);
 
@@ -45,48 +40,28 @@ export function PopupHistoryProvider({ children }: { children: React.ReactNode }
 }
 
 /**
- * Back and forward buttons for the popup header, like a browser's. Always
- * drawn, so the header never shifts when you first move inside the popup.
- * On the popup's first screen Back closes it (there's no separate ✕), and
- * Forward stays greyed out until you've gone back. A popup with only one
- * screen (`singleScreen`) gets no Forward at all.
+ * The popup header's one Back button (there's no separate ✕): it closes the
+ * popup, except on an inner screen, where it returns to the screen you came
+ * from (see backTarget).
  */
-export function PopupHistoryButtons({
-  onClose,
-  singleScreen = false,
-}: {
-  onClose: () => void;
-  singleScreen?: boolean;
-}) {
+export function PopupBackButton({ onClose }: { onClose: () => void }) {
   const history = useContext(PopupHistoryContext);
   const router = useRouter();
-  const hasBack = canGoBack(history);
-  const hasForward = canGoForward(history);
-
-  const buttonClass =
-    "rounded p-0.5 text-muted-foreground hover:text-foreground disabled:opacity-30 disabled:hover:text-muted-foreground";
+  const target = backTarget(history);
 
   return (
-    <div className="flex items-center gap-1">
-      <button
-        type="button"
-        aria-label="Back"
-        onClick={() => (hasBack ? router.push(history.entries[history.index - 1]) : onClose())}
-        className={buttonClass}
-      >
-        <ChevronLeft className="size-5" />
-      </button>
-      {!singleScreen && (
-        <button
-          type="button"
-          aria-label="Forward"
-          disabled={!hasForward}
-          onClick={() => router.push(history.entries[history.index + 1])}
-          className={buttonClass}
-        >
-          <ChevronRight className="size-5" />
-        </button>
-      )}
-    </div>
+    <Button
+      type="button"
+      variant="outline"
+      size="icon"
+      aria-label="Back"
+      title="Back"
+      onClick={() => (target ? router.push(target) : onClose())}
+      // A round outline in the popup's own ink, see-through so it sits on any
+      // art; an invisible 6px border makes the tap area about 44px.
+      className="relative rounded-full border-current bg-transparent after:absolute after:-inset-1.5"
+    >
+      <ChevronLeft aria-hidden />
+    </Button>
   );
 }
