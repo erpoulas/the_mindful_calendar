@@ -1,8 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef } from "react";
-import { useRouter } from "next/navigation";
 import { requestGoogleSync } from "./request-google-sync";
+import { useRedrawPage } from "./use-redraw-page";
 
 /** Coming back to the tab within this long of the last sync doesn't sync again. */
 export const TAB_RETURN_SYNC_GAP_MS = 60 * 1000;
@@ -29,7 +29,7 @@ export function GoogleCalendarSync({
   end: string;
   eventsVersion: string;
 }) {
-  const router = useRouter();
+  const redraw = useRedrawPage();
   const rangeRef = useRef({ start, end });
   const runningRef = useRef(false);
   const queuedRef = useRef(false);
@@ -55,8 +55,8 @@ export function GoogleCalendarSync({
     } while (queuedRef.current);
     runningRef.current = false;
     lastFinishedAtRef.current = Date.now();
-    if (changed) router.refresh();
-  }, [router]);
+    if (changed) redraw();
+  }, [redraw]);
 
   useEffect(() => {
     rangeRef.current = { start, end };

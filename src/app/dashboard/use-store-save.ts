@@ -1,9 +1,9 @@
 "use client";
 
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import type { StoreArea } from "@/lib/store-area";
+import { useRedrawPage } from "./use-redraw-page";
 
 /**
  * A change that shows at once and saves in the background. If the save
@@ -32,7 +32,7 @@ export function useStoreSave<Change, Store extends StoreArea>({
   redrawPage?: boolean | ((change: Change) => boolean);
 }) {
   const queryClient = useQueryClient();
-  const router = useRouter();
+  const redraw = useRedrawPage();
   const area = store(queryClient).area;
 
   const mutation = useMutation({
@@ -57,7 +57,7 @@ export function useStoreSave<Change, Store extends StoreArea>({
       // way: its change is on screen ahead of the server, and an early
       // reload would briefly undo it.
       if (queryClient.isMutating({ mutationKey: [area] }) <= 1) void store(queryClient).refresh();
-      if (typeof redrawPage === "function" ? redrawPage(change) : redrawPage) router.refresh();
+      if (typeof redrawPage === "function" ? redrawPage(change) : redrawPage) redraw();
     },
   });
   return mutation;
