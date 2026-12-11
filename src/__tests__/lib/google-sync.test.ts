@@ -512,7 +512,7 @@ describe("syncGoogleCalendar", () => {
       });
     });
 
-    it("sends a journal event's title (the prompt) but never the writing", async () => {
+    it("sends a journal event's title (the journal's name) but never the prompt or writing", async () => {
       await withRollback(async (tx) => {
         await connect(tx);
         const journal = await createJournal(tx, { userId: USER, name: "Gratitude" });
@@ -527,7 +527,7 @@ describe("syncGoogleCalendar", () => {
         await sync(tx);
 
         const [sent] = [...google.events.values()];
-        expect(sent.summary).toBe("What went well?");
+        expect(sent.summary).toBe("Gratitude");
         expect(sent.description).toBe("");
         expect(JSON.stringify(sent)).not.toContain("Private writing");
       });

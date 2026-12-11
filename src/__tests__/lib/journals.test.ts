@@ -143,6 +143,25 @@ describe("updateJournal", () => {
     });
   });
 
+  it("renames its pages' calendar events too", async () => {
+    await withRollback(async (tx) => {
+      const journal = await createJournal(tx, { userId: "test-user-1", name: "Gratitude" });
+      const entry = await createJournalEntry(tx, { userId: "test-user-1", journalId: journal.id });
+      const syncedAt = new Date("2026-01-01T00:00:00Z");
+      await tx.calendarEvent.update({
+        where: { id: entry!.calendarEventId },
+        data: { lastSyncedAt: syncedAt, updatedAt: syncedAt },
+      });
+
+      await updateJournal(tx, { userId: "test-user-1", journalId: journal.id, name: "Daily Gratitude" });
+
+      const event = await tx.calendarEvent.findUnique({ where: { id: entry!.calendarEventId } });
+      expect(event?.title).toBe("Daily Gratitude");
+      // Counts as an app edit, so the next sync renames it in Google too.
+      expect(event!.updatedAt.getTime()).toBeGreaterThan(syncedAt.getTime());
+    });
+  });
+
   it("returns null when the journal doesn't belong to the user", async () => {
     await withRollback(async (tx) => {
       const journal = await createJournal(tx, { userId: "test-user-2", name: "Theirs" });
@@ -341,7 +360,8 @@ describe("createJournalEntry", () => {
       const event = await tx.calendarEvent.findUnique({
         where: { id: entry!.calendarEventId },
       });
-      expect(event?.title).toBe("What went well today?");
+      // Titled after the journal, never the page's prompt.
+      expect(event?.title).toBe("Gratitude");
     });
   });
 
@@ -492,7 +512,7 @@ describe("updateJournalEntry", () => {
     });
   });
 
-  it("keeps the entry's calendar event titled after its prompt", async () => {
+  it("leaves the entry's calendar event titled after the journal when its prompt changes", async () => {
     await withRollback(async (tx) => {
       const journal = await createJournal(tx, { userId: "test-user-1", name: "Gratitude" });
       const entry = await createJournalEntry(tx, {
@@ -500,19 +520,15 @@ describe("updateJournalEntry", () => {
         journalId: journal.id,
         promptText: "What went well?",
       });
-      const eventTitle = async () =>
-        (await tx.calendarEvent.findUnique({ where: { id: entry!.calendarEventId! } }))?.title;
 
       await updateJournalEntry(tx, {
         userId: "test-user-1",
         entryId: entry!.id,
         promptText: "What made you smile?",
       });
-      expect(await eventTitle()).toBe("What made you smile?");
 
-      // With no prompt, the event goes by the journal's name, as when it was made.
-      await updateJournalEntry(tx, { userId: "test-user-1", entryId: entry!.id, promptText: null });
-      expect(await eventTitle()).toBe("Gratitude");
+      const event = await tx.calendarEvent.findUnique({ where: { id: entry!.calendarEventId } });
+      expect(event?.title).toBe("Gratitude");
     });
   });
 

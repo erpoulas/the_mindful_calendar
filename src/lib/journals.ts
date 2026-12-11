@@ -52,6 +52,11 @@ export async function updateJournal(
     where: { journalId: journal.id },
     data: { updatedAt: new Date() },
   });
+  // Its pages' events are named after it too.
+  await client.calendarEvent.updateMany({
+    where: { journalEntry: { journalId: journal.id } },
+    data: { title: params.name },
+  });
   return client.journal.update({ where: { id: journal.id }, data: { name: params.name } });
 }
 
@@ -137,7 +142,7 @@ export async function getRandomJournalPrompt(
 // writing creates the event "now", or a future startAt pre-schedules it.
 // The event is tagged to the automatic Journal intention with no setup,
 // plus any additional intentions given. Entry content never touches the
-// event -- only the title (== the prompt, if any) is meant to sync anywhere.
+// event -- only the title (the journal's name) is meant to sync anywhere.
 export async function createJournalEntry(
   client: DbClient,
   params: {
@@ -165,7 +170,7 @@ export async function createJournalEntry(
 
   const event = await createCalendarEvent(client, {
     userId: params.userId,
-    title: params.promptText ?? journal.name,
+    title: journal.name,
     startAt,
     intentionIds: [journalIntention.id, ...(params.intentionIds ?? [])],
   });
@@ -197,17 +202,6 @@ export async function updateJournalEntry(
     where: { id: params.entryId, userId: params.userId },
   });
   if (!entry) return null;
-
-  // The entry's calendar event is titled after its prompt (or the journal's
-  // name without one, as createJournalEntry does), so it follows a new prompt.
-  // A normal update, so the Google sync sees the change.
-  if (params.promptText !== undefined) {
-    const journal = await client.journal.findUniqueOrThrow({ where: { id: entry.journalId } });
-    await client.calendarEvent.update({
-      where: { id: entry.calendarEventId },
-      data: { title: params.promptText ?? journal.name },
-    });
-  }
 
   return client.journalEntry.update({
     where: { id: entry.id },

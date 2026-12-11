@@ -56,7 +56,8 @@ export async function updateJournalAction(journalId: string, formData: FormData)
   const userId = await getCurrentUserId();
   await updateJournal(db, { userId, journalId, name: validated.data.name });
 
-  forgetStoredAfterSave(userId, ["journals"]);
+  // Its pages' calendar events are renamed with it.
+  forgetStoredAfterSave(userId, ["journals", "events"]);
 }
 
 /** Deletes a journal and moves on to the first one left, in the same popup. */
@@ -130,8 +131,7 @@ export async function updateJournalEntryAction(entryId: string, formData: FormDa
     promptText: promptText === undefined ? undefined : promptText || null,
   });
 
-  // A new prompt also renames the entry's calendar event.
-  forgetStoredAfterSave(userId, promptText === undefined ? ["journals"] : ["journals", "events"]);
+  forgetStoredAfterSave(userId, ["journals"]);
 }
 
 export async function deleteJournalEntryAction(entryId: string) {
