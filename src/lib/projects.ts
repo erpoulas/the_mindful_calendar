@@ -4,6 +4,8 @@ export async function createProject(
   client: DbClient,
   data: {
     userId: string;
+    /** Made in the browser; saving again with it returns the first copy. */
+    id?: string;
     title: string;
     endGoal: string;
     intentionIds: string[];
@@ -14,9 +16,17 @@ export async function createProject(
   if (data.intentionIds.length === 0) {
     throw new Error("A project must serve at least one intention");
   }
+  if (data.id) {
+    const existing = await client.project.findFirst({
+      where: { id: data.id, userId: data.userId },
+      include: { intentions: true, tasks: true },
+    });
+    if (existing) return existing;
+  }
 
   return client.project.create({
     data: {
+      id: data.id,
       userId: data.userId,
       title: data.title,
       endGoal: data.endGoal,
@@ -49,6 +59,29 @@ export async function listProjects(client: DbClient, userId: string) {
     ...project,
     tasksDone: tasks.filter((task) => task.done).length,
     tasksTotal: tasks.length,
+  }));
+}
+
+/** Every project with its intentions and tasks in order, for the browser's store. */
+export async function listProjectsWithTasks(client: DbClient, userId: string) {
+  const projects = await client.project.findMany({
+    where: { userId },
+    orderBy: { createdAt: "asc" },
+    select: {
+      id: true,
+      title: true,
+      endGoal: true,
+      status: true,
+      dueDate: true,
+      createdAt: true,
+      completedAt: true,
+      intentions: { select: { intentionId: true } },
+      tasks: { select: { id: true, text: true, done: true, completedAt: true }, orderBy: { order: "asc" } },
+    },
+  });
+  return projects.map(({ intentions, ...project }) => ({
+    ...project,
+    intentionIds: intentions.map((link) => link.intentionId),
   }));
 }
 
@@ -155,12 +188,16 @@ export async function deleteProject(
 
 export async function addProjectTask(
   client: DbClient,
-  params: { userId: string; projectId: string; text: string },
+  params: { userId: string; projectId: string; text: string; id?: string },
 ) {
   const project = await client.project.findFirst({
     where: { id: params.projectId, userId: params.userId },
   });
   if (!project) return null;
+  if (params.id) {
+    const existing = await client.projectTask.findFirst({ where: { id: params.id, projectId: project.id } });
+    if (existing) return existing;
+  }
 
   const lastTask = await client.projectTask.findFirst({
     where: { projectId: params.projectId },
@@ -169,6 +206,7 @@ export async function addProjectTask(
 
   return client.projectTask.create({
     data: {
+      id: params.id,
       projectId: params.projectId,
       text: params.text,
       order: (lastTask?.order ?? -1) + 1,
@@ -233,6 +271,23 @@ export async function toggleProjectTask(
   return client.projectTask.update({
     where: { id: task.id },
     data: { done: !task.done, completedAt: !task.done ? new Date() : null },
+  });
+}
+
+/** Ticks a task off or back on; saving the same again changes nothing. */
+export async function setProjectTaskDone(
+  client: DbClient,
+  params: { userId: string; taskId: string; done: boolean },
+) {
+  const task = await client.projectTask.findFirst({
+    where: { id: params.taskId, project: { userId: params.userId } },
+  });
+  if (!task) return null;
+  if (task.done === params.done) return task;
+
+  return client.projectTask.update({
+    where: { id: task.id },
+    data: { done: params.done, completedAt: params.done ? new Date() : null },
   });
 }
 

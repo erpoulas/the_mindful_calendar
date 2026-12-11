@@ -11,8 +11,10 @@ import {
   getProjectDetail,
   listProjects,
   listProjectSessions,
+  listProjectsWithTasks,
   pauseProject,
   resumeProject,
+  setProjectTaskDone,
   toggleProjectTask,
   updateProject,
   updateProjectTaskText,
@@ -924,6 +926,105 @@ describe("deleteProjectTask", () => {
       expect(result).toBeNull();
       const detail = await getProjectDetail(tx, { userId: "test-user-2", projectId: project.id });
       expect(detail?.tasks).toHaveLength(1);
+    });
+  });
+});
+
+// Ids made in the browser, so a retried save returns the first copy.
+const PROJECT_ID = "6f1c2b3a-4d5e-4f60-8a7b-9c0d1e2f3a4b";
+const TASK_ID = "7a2d3c4b-5e6f-4071-9b8c-0d1e2f3a4b5c";
+
+describe("saving again with the browser's id", () => {
+  it("makes a project only once", async () => {
+    await withRollback(async (tx) => {
+      const intention = await createIntention(tx, { userId: "test-user-1", name: "Health" });
+      const details = { userId: "test-user-1", id: PROJECT_ID, title: "5k", endGoal: "Run it", intentionIds: [intention.id] };
+
+      const first = await createProject(tx, details);
+      const again = await createProject(tx, details);
+
+      expect(first.id).toBe(PROJECT_ID);
+      expect(again.id).toBe(PROJECT_ID);
+      expect(await listProjects(tx, "test-user-1")).toHaveLength(1);
+    });
+  });
+
+  it("adds a task only once", async () => {
+    await withRollback(async (tx) => {
+      const intention = await createIntention(tx, { userId: "test-user-1", name: "Health" });
+      const project = await createProject(tx, { userId: "test-user-1", title: "5k", endGoal: "Run it", intentionIds: [intention.id] });
+      const task = { userId: "test-user-1", projectId: project.id, id: TASK_ID, text: "Buy shoes" };
+
+      expect((await addProjectTask(tx, task))?.id).toBe(TASK_ID);
+      expect((await addProjectTask(tx, task))?.id).toBe(TASK_ID);
+
+      const detail = await getProjectDetail(tx, { userId: "test-user-1", projectId: project.id });
+      expect(detail?.tasks.map((saved) => saved.text)).toEqual(["Buy shoes"]);
+    });
+  });
+});
+
+describe("setProjectTaskDone", () => {
+  it("ticks a task off and back on, stamping when it was done, and saving the same twice changes nothing", async () => {
+    await withRollback(async (tx) => {
+      const intention = await createIntention(tx, { userId: "test-user-1", name: "Health" });
+      const project = await createProject(tx, {
+        userId: "test-user-1",
+        title: "5k",
+        endGoal: "Run it",
+        intentionIds: [intention.id],
+        starterTasks: ["Buy shoes"],
+      });
+      const taskId = project.tasks[0].id;
+
+      const done = await setProjectTaskDone(tx, { userId: "test-user-1", taskId, done: true });
+      const doneAgain = await setProjectTaskDone(tx, { userId: "test-user-1", taskId, done: true });
+      expect(done?.done).toBe(true);
+      expect(doneAgain?.completedAt).toEqual(done?.completedAt);
+
+      const undone = await setProjectTaskDone(tx, { userId: "test-user-1", taskId, done: false });
+      expect(undone).toMatchObject({ done: false, completedAt: null });
+    });
+  });
+
+  it("returns null for another user's task", async () => {
+    await withRollback(async (tx) => {
+      const intention = await createIntention(tx, { userId: "test-user-2", name: "Health" });
+      const project = await createProject(tx, {
+        userId: "test-user-2",
+        title: "Theirs",
+        endGoal: "n/a",
+        intentionIds: [intention.id],
+        starterTasks: ["Theirs"],
+      });
+
+      expect(await setProjectTaskDone(tx, { userId: "test-user-1", taskId: project.tasks[0].id, done: true })).toBeNull();
+    });
+  });
+});
+
+describe("listProjectsWithTasks", () => {
+  it("returns each of the user's projects with its intentions and its tasks in order", async () => {
+    await withRollback(async (tx) => {
+      const health = await createIntention(tx, { userId: "test-user-1", name: "Health" });
+      const theirs = await createIntention(tx, { userId: "test-user-2", name: "Health" });
+      await createProject(tx, { userId: "test-user-2", title: "Theirs", endGoal: "n/a", intentionIds: [theirs.id] });
+      const project = await createProject(tx, {
+        userId: "test-user-1",
+        title: "5k",
+        endGoal: "Run it",
+        intentionIds: [health.id],
+        starterTasks: ["Buy shoes", "Run 1k"],
+      });
+
+      const projects = await listProjectsWithTasks(tx, "test-user-1");
+
+      expect(projects).toHaveLength(1);
+      expect(projects[0]).toMatchObject({ id: project.id, title: "5k", endGoal: "Run it", status: "ACTIVE", intentionIds: [health.id] });
+      expect(projects[0].tasks.map(({ text, done }) => ({ text, done }))).toEqual([
+        { text: "Buy shoes", done: false },
+        { text: "Run 1k", done: false },
+      ]);
     });
   });
 });
