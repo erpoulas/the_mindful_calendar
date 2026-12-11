@@ -299,7 +299,7 @@ function PostItCard({ id, text }: { id: string; text: string }) {
           await deletePostItAction(id);
         }}
         // In the note's top-right corner, clear of the tape.
-        className="absolute top-2.5 right-1"
+        className="absolute top-3 right-2.5"
       >
         {/* On anything with a mouse or trackpad, the bin appears while you
             hover the note (or tab to it). That checks any-hover, not hover:
