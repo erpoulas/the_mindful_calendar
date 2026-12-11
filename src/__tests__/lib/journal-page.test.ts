@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   findTodaysEntry,
   formatPageDate,
+  pageFirstLine,
   parseJournalPage,
   pickPromptToAdd,
   searchJournalPages,
@@ -149,5 +150,21 @@ describe("searchJournalPages", () => {
 
   it("finds nothing for a blank search", () => {
     expect(searchJournalPages(pages, "  ")).toEqual([]);
+  });
+});
+
+describe("pageFirstLine", () => {
+  it("is the first line of writing, skipping prompts and blank lines", () => {
+    expect(pageFirstLine("*What went well?*\n\n  Walked to the river.  \nThen tea.")).toBe("Walked to the river.");
+  });
+
+  it("is the first prompt when nothing is written yet", () => {
+    expect(pageFirstLine("*What went well?*\n")).toBe("What went well?");
+    expect(pageFirstLine(null, "An older entry's prompt")).toBe("An older entry's prompt");
+  });
+
+  it("is empty for a blank page", () => {
+    expect(pageFirstLine(null)).toBe("");
+    expect(pageFirstLine("  \n ")).toBe("");
   });
 });

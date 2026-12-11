@@ -1,9 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { searchJournalPages } from "@/lib/journal-page";
 import { JournalPage } from "./journal-page";
 
 type PastPage = {
@@ -17,18 +17,20 @@ type PastPage = {
 /**
  * A journal read like a video game's adventure log: one page at a time,
  * opening on today's, with arrows (or the arrow keys, when you aren't
- * typing) to turn to older and newer pages, and a search below the page
- * that jumps straight to a past one. Pages stay editable, saving as you write.
+ * typing) to turn to older and newer pages, and a link below the page to
+ * the list of past pages. Pages stay editable, saving as you write.
  *
  * `today` is today's page, already set up, and `todayDate` its date.
- * `pages` are the earlier ones,
- * newest first. Pages you have turned to stay mounted, only hidden, so one
- * still saving keeps its writing when you turn away and back.
+ * `pages` are the earlier ones, newest first; `openPageId` opens the log
+ * turned to one of them. Pages you have turned to stay mounted, only hidden,
+ * so one still saving keeps its writing when you turn away and back.
  */
 export function JournalLog({
   today,
   todayDate,
   pages,
+  openPageId,
+  pastPagesHref,
   updateAction,
   deleteAction,
   belowPage,
@@ -36,21 +38,21 @@ export function JournalLog({
   today: ReactNode;
   todayDate: string;
   pages: PastPage[];
+  openPageId?: string;
+  pastPagesHref: string;
   updateAction: (entryId: string, formData: FormData) => Promise<void>;
   deleteAction: (entryId: string) => Promise<void>;
   /** Shown under the page, above the search (e.g. the journal time). */
   belowPage?: ReactNode;
 }) {
   // 0 is today's page; 1 is the page before it, and so on.
-  const [turnedTo, setTurnedTo] = useState(0);
+  const [turnedTo, setTurnedTo] = useState(() => pages.findIndex((page) => page.id === openPageId) + 1);
   const [turning, setTurning] = useState<"older" | "newer">("older");
-  const [visited, setVisited] = useState<ReadonlySet<string>>(new Set());
-  const [search, setSearch] = useState("");
+  const [visited, setVisited] = useState<ReadonlySet<string>>(() => new Set(openPageId ? [openPageId] : []));
 
   // A page deleted at the end of the journal leaves the oldest one showing.
   const at = Math.min(turnedTo, pages.length);
   const shown = at === 0 ? null : pages[at - 1];
-  const results = searchJournalPages(pages, search);
 
   function turnTo(index: number) {
     const next = Math.max(0, Math.min(index, pages.length));
@@ -73,11 +75,6 @@ export function JournalLog({
     window.addEventListener("keydown", turnWithArrowKeys);
     return () => window.removeEventListener("keydown", turnWithArrowKeys);
   }, []);
-
-  function openResult(id: string) {
-    turnTo(pages.findIndex((page) => page.id === id) + 1);
-    setSearch("");
-  }
 
   const animation = turning === "older" ? "motion-safe:animate-page-older" : "motion-safe:animate-page-newer";
 
@@ -145,55 +142,14 @@ export function JournalLog({
       {/* Below the writing, so the page opens on it. */}
       {belowPage}
       {pages.length > 0 && (
-        <div className="flex flex-col gap-2">
-          <label className="flex items-center gap-2 rounded-full border border-amber-900/10 bg-white/55 px-3 py-1.5 text-sm focus-within:border-amber-900/30">
-            <Search className="size-4 shrink-0 text-muted-foreground" aria-hidden />
-            <input
-              type="search"
-              aria-label="Search pages"
-              placeholder="Search past pages"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Escape") setSearch("");
-              }}
-              className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground/70"
-            />
-          </label>
-
-          {search.trim() &&
-            (results.length === 0 ? (
-              <p className="px-3 text-sm text-muted-foreground">No pages mention “{search.trim()}”.</p>
-            ) : (
-              <ul aria-label="Search results" className="flex flex-col gap-1.5">
-                {results.map((result) => {
-                  const page = pages.find((candidate) => candidate.id === result.id)!;
-                  return (
-                    <li key={result.id}>
-                      <button
-                        type="button"
-                        onClick={() => openResult(result.id)}
-                        className="block w-full rounded-xl border border-amber-900/10 bg-white/55 px-3 py-2 text-left transition hover:bg-white"
-                      >
-                        <span className="block text-xs tracking-wide text-amber-900/70 uppercase">
-                          {page.date}
-                        </span>
-                        <span className="block text-sm wrap-anywhere">
-                          {result.snippet.before}
-                          {result.snippet.match && (
-                            <mark className="rounded-sm bg-amber-200/80 px-0.5 text-foreground">
-                              {result.snippet.match}
-                            </mark>
-                          )}
-                          {result.snippet.after}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            ))}
-        </div>
+        <Link
+          href={pastPagesHref}
+          prefetch
+          className="flex min-h-11 items-center justify-between gap-2 rounded-full border border-amber-900/10 bg-white/55 px-4 text-sm transition hover:bg-white"
+        >
+          Past pages
+          <span className="text-muted-foreground">{pages.length}</span>
+        </Link>
       )}
     </div>
   );

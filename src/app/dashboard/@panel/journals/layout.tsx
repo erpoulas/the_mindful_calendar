@@ -5,7 +5,7 @@ import { JOURNAL_ART } from "../../overlays/journal-art";
 // screens; page.tsx (behind loading.tsx) fills it.
 export default function JournalsLayout({ children }: { children: React.ReactNode }) {
   return (
-    <PanelSheet open title="Journals" backgroundImage={JOURNAL_ART}>
+    <PanelSheet open title="Journals" titlesByView={{ past: "Past pages" }} backgroundImage={JOURNAL_ART}>
       {children}
     </PanelSheet>
   );

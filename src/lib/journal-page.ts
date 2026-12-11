@@ -101,6 +101,21 @@ export type JournalSearchResult = {
 };
 
 // How many letters of a page to show either side of a match.
+/**
+ * A page's first line of writing, for the list of past pages, or its first
+ * prompt when nothing is written yet. Empty for a blank page.
+ */
+export function pageFirstLine(content: string | null, legacyPrompt?: string | null) {
+  const blocks = parseJournalPage(content, legacyPrompt);
+  const firstLineOf = (kind: JournalPageBlock["kind"]) =>
+    blocks
+      .filter((block) => block.kind === kind)
+      .flatMap((block) => block.text.split("\n"))
+      .map((line) => line.trim())
+      .find((line) => line !== "");
+  return firstLineOf("text") ?? firstLineOf("prompt") ?? "";
+}
+
 const SNIPPET_REACH = 40;
 
 /** A page as one line of plain text: prompts and writing, without the asterisks. */

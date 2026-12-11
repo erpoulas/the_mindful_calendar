@@ -21,6 +21,7 @@ import { DeleteJournalButton } from "./delete-journal-button";
 import { EditableName } from "./editable-name";
 import { JournalLog } from "./journal-log";
 import { JournalPage } from "./journal-page";
+import { JournalPastPages } from "./journal-past-pages";
 import { JournalScheduleControl } from "./journal-schedule-control";
 import { NameTabs } from "./name-tabs";
 import { NewNameButton } from "./new-name-button";
@@ -39,7 +40,7 @@ function pickPage(entry: { id: string; content: string | null; promptText: strin
  * as you write, with the saved prompts under it), then the earlier ones a
  * page at a time, searchable and editable the same way.
  */
-export async function JournalsView({ activeId }: { activeId?: string }) {
+export async function JournalsView({ activeId, pageId }: { activeId?: string; pageId?: string }) {
   const userId = await getCurrentUserId();
   // With a journal picked in the URL, load it alongside the tabs. Otherwise
   // the first journal is shown, which needs the tabs first to know which it is.
@@ -111,13 +112,15 @@ export async function JournalsView({ activeId }: { activeId?: string }) {
           </div>
 
           <JournalLog
-            // A fresh log for each journal, opening on today's page.
-            key={`log-${journal.id}`}
+            // A fresh log for each journal, opening on today's page or the one picked in Past pages.
+            key={`log-${journal.id}-${pageId ?? ""}`}
             todayDate={formatPageDate(new Date(), timeZone)}
             pages={earlierEntries.map((entry) => ({
               ...pickPage(entry),
               date: formatPageDate(entry.createdAt, timeZone),
             }))}
+            openPageId={pageId}
+            pastPagesHref={dashboardRoutes.pastJournalPages(journal.id)}
             updateAction={updateJournalEntryAction}
             deleteAction={deleteJournalEntryAction}
             belowPage={
@@ -150,6 +153,29 @@ export async function JournalsView({ activeId }: { activeId?: string }) {
           />
         </>
       )}
+    </div>
+  );
+}
+
+/** A journal's Past pages screen: its earlier pages, newest first. */
+export async function JournalPastPagesView({ journalId }: { journalId: string }) {
+  const userId = await getCurrentUserId();
+  const [journal, timeZone] = await Promise.all([
+    storedJournalDetail(userId, journalId),
+    storedTimezone(userId),
+  ]);
+  if (!journal) notFound();
+
+  const todaysEntry = findTodaysEntry(journal.entries, timeZone);
+  return (
+    <div className="flex flex-col gap-5">
+      <h2 className={`${pageHeadingClassName} wrap-anywhere`}>{journal.name}</h2>
+      <JournalPastPages
+        journalId={journal.id}
+        pages={journal.entries
+          .filter((entry) => entry !== todaysEntry)
+          .map((entry) => ({ ...pickPage(entry), date: formatPageDate(entry.createdAt, timeZone) }))}
+      />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { JournalLog } from "@/app/dashboard/overlays/journal-log";
 
 const PAGES = [
@@ -7,12 +7,14 @@ const PAGES = [
   { id: "p1", date: "Monday, November 23", content: "*What went well?*\nA walk by the river.", promptText: null },
 ];
 
-function renderLog() {
+function renderLog(openPageId?: string) {
   render(
     <JournalLog
       today={<p>Today&apos;s writing box</p>}
       todayDate="Thursday, November 26"
       pages={PAGES}
+      openPageId={openPageId}
+      pastPagesHref="/dashboard/journals?view=past&id=j1"
       updateAction={vi.fn(async () => {})}
       deleteAction={vi.fn(async () => {})}
     />,
@@ -62,34 +64,32 @@ describe("JournalLog", () => {
     expect(header()).toHaveTextContent("Today · Thursday, November 26");
   });
 
-  it("searches past pages and jumps to the one you pick", () => {
-    renderLog();
+  it("opens turned to a page picked in Past pages, and turns on from there", () => {
+    renderLog("p2");
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search pages" }), { target: { value: "river" } });
-    const results = screen.getByRole("list", { name: "Search results" });
-    expect(within(results).getAllByRole("button")).toHaveLength(1);
+    expect(header()).toHaveTextContent("Wednesday, November 25");
+    expect(screen.getByDisplayValue("Baked bread with Mum.")).toBeVisible();
 
-    fireEvent.click(within(results).getByRole("button", { name: /Monday, November 23/ }));
+    fireEvent.click(older());
     expect(header()).toHaveTextContent("Monday, November 23");
-    expect(screen.getByRole("searchbox", { name: "Search pages" })).toHaveValue("");
-    expect(screen.queryByRole("list", { name: "Search results" })).not.toBeInTheDocument();
   });
 
-  it("says so when no page matches", () => {
+  it("links to the list of past pages, with how many there are", () => {
     renderLog();
 
-    fireEvent.change(screen.getByRole("searchbox", { name: "Search pages" }), { target: { value: "dragons" } });
-    expect(screen.getByText(/No pages mention “dragons”/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Past pages/ })).toHaveAttribute("href", "/dashboard/journals?view=past&id=j1");
+    expect(screen.getByRole("link", { name: /Past pages/ })).toHaveTextContent("2");
   });
 });
 
 describe("JournalLog's layout", () => {
-  it("opens on the writing, with the journal time and then the search below it", () => {
+  it("opens on the writing, with the journal time and then Past pages below it", () => {
     render(
       <JournalLog
         today={<p>Today&apos;s writing box</p>}
         todayDate="Thursday, November 26"
         pages={PAGES}
+        pastPagesHref="/dashboard/journals?view=past&id=j1"
         updateAction={vi.fn(async () => {})}
         deleteAction={vi.fn(async () => {})}
         belowPage={<button type="button">Set a journal time</button>}
@@ -97,10 +97,10 @@ describe("JournalLog's layout", () => {
     );
     const writing = screen.getByText("Today's writing box");
     const journalTime = screen.getByRole("button", { name: "Set a journal time" });
-    const search = screen.getByRole("searchbox", { name: "Search pages" });
+    const pastPages = screen.getByRole("link", { name: /Past pages/ });
 
     expect(screen.getByRole("heading", { level: 3 }).compareDocumentPosition(writing)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
     expect(writing.compareDocumentPosition(journalTime)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
-    expect(journalTime.compareDocumentPosition(search)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(journalTime.compareDocumentPosition(pastPages)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
   });
 });

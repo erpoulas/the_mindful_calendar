@@ -53,6 +53,11 @@ describe("dashboardRoutes", () => {
   it("opens the journals popup, on a chosen journal's tab", () => {
     expect(dashboardRoutes.journals()).toBe("/dashboard/journals");
     expect(dashboardRoutes.journals("j1")).toBe("/dashboard/journals?id=j1");
+    expect(dashboardRoutes.journals("j1", "e1")).toBe("/dashboard/journals?id=j1&page=e1");
+  });
+
+  it("opens a journal's past pages", () => {
+    expect(dashboardRoutes.pastJournalPages("j1")).toBe("/dashboard/journals?view=past&id=j1");
   });
 
   it("gives each quick list screen its own address, opening a chosen list's tab", () => {

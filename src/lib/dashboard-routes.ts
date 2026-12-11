@@ -36,8 +36,11 @@ export const dashboardRoutes = {
     withQuery("/dashboard/event", { view: "new", ...prefill }),
   editEvent: (id: string) => withQuery("/dashboard/event", { view: "edit", id }),
 
-  // One screen: a tab per journal, opening the chosen one (or the first).
-  journals: (activeId?: string) => withQuery("/dashboard/journals", { id: activeId }),
+  // A tab per journal, opening the chosen one (or the first) on today's page,
+  // or turned to an earlier page. Past pages lists a journal's earlier pages.
+  journals: (activeId?: string, pageId?: string) =>
+    withQuery("/dashboard/journals", { id: activeId, page: pageId }),
+  pastJournalPages: (journalId: string) => withQuery("/dashboard/journals", { view: "past", id: journalId }),
 
   // Tabs for the most recently opened lists; "More" opens the page of every list.
   quickLists: (activeId?: string) => withQuery("/dashboard/quick-lists", { id: activeId }),
