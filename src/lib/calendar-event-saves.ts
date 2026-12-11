@@ -1,13 +1,10 @@
-import type { z } from "zod";
-import type { CreateCalendarEventSchema } from "./calendar-event-schemas";
+import { storedEventTimes, type CalendarEventInput } from "./calendar-event-form";
 import { createCalendarEvent, updateCalendarEvent } from "./calendar-events";
 import type { DbClient } from "./db";
 import { checkOffScheduledPostIt } from "./post-its";
 import { getUserTimezoneWithFallback } from "./user-settings";
-import { convertWallClock } from "./wall-clock";
 
-/** The event form's fields, checked by CreateCalendarEventSchema (times as "2026-12-09T09:00:00Z"). */
-export type CalendarEventInput = z.output<typeof CreateCalendarEventSchema>;
+export type { CalendarEventInput };
 
 /**
  * Creates an event from the form. With an id made by the browser, saving it
@@ -42,24 +39,11 @@ export async function saveCalendarEventEdit(
   return updateCalendarEvent(client, { userId, eventId, ...(await toStoredEventDetails(client, userId, input)) });
 }
 
-/**
- * The form's times are read on the clock of the zone picked in the form;
- * the calendar stores them on the user's main zone's clock. So 9:00am
- * entered as Chicago time is saved as 8:00am for a Denver user. The picked
- * zone is remembered only when it differs from the main one. All-day
- * events are just dates, so they're never shifted.
- */
+/** The form's fields as stored: times on the user's main zone's clock (see storedEventTimes). */
 async function toStoredEventDetails(client: DbClient, userId: string, input: CalendarEventInput) {
-  const mainTimeZone = await getUserTimezoneWithFallback(client, userId);
-  const eventTimeZone = input.isAllDay ? mainTimeZone : (input.timeZone ?? mainTimeZone);
-  const toMainZone = (value?: string) =>
-    value ? convertWallClock(new Date(value), eventTimeZone, mainTimeZone) : undefined;
-
   return {
     title: input.title,
-    startAt: toMainZone(input.startAt),
-    endAt: toMainZone(input.endAt),
-    timeZone: eventTimeZone === mainTimeZone ? undefined : eventTimeZone,
+    ...storedEventTimes(input, await getUserTimezoneWithFallback(client, userId)),
     isAllDay: input.isAllDay,
     location: input.location,
     notes: input.notes,

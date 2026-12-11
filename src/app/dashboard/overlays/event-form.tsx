@@ -1,35 +1,38 @@
 "use client";
 
-import { useActionState } from "react";
-import type { CalendarEventFormState } from "@/app/actions/calendar-events";
+import { useState, type FormEvent } from "react";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { parseCalendarEventForm } from "@/lib/calendar-event-form";
 import { TITLE_MAX_LENGTH } from "@/lib/calendar-event-schemas";
 import { findIntentionColor } from "@/lib/intention-colors";
+import { useClosePanel } from "../panel-sheet";
+import { useSaveEventForm, type EventFormSaveAs } from "../use-event-saves";
 import { LocationSearch } from "./location-search";
 
+type FieldErrors = Partial<Record<string, string[]>>;
+
+/**
+ * The New/Edit event form. It checks what you typed here, then closes at
+ * once: the calendar shows the event straight away while it saves.
+ */
 export function EventForm({
-  action,
+  saveAs,
   heading,
   submitLabel,
-  pendingLabel,
   projects,
   intentions,
   initialValues,
-  postItId,
   mainTimeZone,
   suggestPlaces,
 }: {
-  action: (
-    state: CalendarEventFormState,
-    formData: FormData,
-  ) => Promise<CalendarEventFormState>;
+  saveAs: EventFormSaveAs;
   heading: string;
   submitLabel: string;
-  pendingLabel: string;
   projects: { id: string; title: string }[];
-  intentions: { id: string; name: string; color: string | null }[];
+  intentions: { id: string; name: string; color: string | null; createdAt: Date }[];
   initialValues?: {
     title: string;
     startAt: Date | null;
@@ -42,19 +45,30 @@ export function EventForm({
     /** The zone the times above are shown in; null = the main zone. */
     timeZone: string | null;
   };
-  postItId?: string;
   /** The user's timezone from Account settings, the default for new events. */
   mainTimeZone: string;
   /** Whether the Location field suggests real places (place search is set up). */
   suggestPlaces: boolean;
 }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const save = useSaveEventForm(saveAs, { mainTimeZone, intentions });
+  const closePanel = useClosePanel();
+  const [errors, setErrors] = useState<FieldErrors>({});
   const selectedIntentionIds = new Set(initialValues?.intentionIds ?? []);
 
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const checked = parseCalendarEventForm(new FormData(event.currentTarget));
+    if (!checked.success) {
+      setErrors(z.flattenError(checked.error).fieldErrors);
+      return;
+    }
+    save(checked.data);
+    closePanel();
+  }
+
   return (
-    <form action={formAction} className="flex flex-col gap-3 rounded border p-4">
+    <form onSubmit={submit} className="flex flex-col gap-3 rounded border p-4">
       <h2 className="text-lg font-medium">{heading}</h2>
-      {postItId && <input type="hidden" name="postItId" value={postItId} />}
 
       <div className="flex flex-col gap-1.5">
         <Label htmlFor="title">Title</Label>
@@ -66,8 +80,8 @@ export function EventForm({
           required
           maxLength={TITLE_MAX_LENGTH}
         />
-        {state?.errors?.title && (
-          <p className="text-sm text-red-600">{state.errors.title[0]}</p>
+        {errors.title && (
+          <p className="text-sm text-red-600">{errors.title[0]}</p>
         )}
       </div>
 
@@ -89,8 +103,8 @@ export function EventForm({
           defaultValue={initialValues?.startAt?.toISOString().slice(0, 16)}
           required
         />
-        {state?.errors?.startAt && (
-          <p className="text-sm text-red-600">{state.errors.startAt[0]}</p>
+        {errors.startAt && (
+          <p className="text-sm text-red-600">{errors.startAt[0]}</p>
         )}
       </div>
 
@@ -102,8 +116,8 @@ export function EventForm({
           type="datetime-local"
           defaultValue={initialValues?.endAt?.toISOString().slice(0, 16)}
         />
-        {state?.errors?.endAt && (
-          <p className="text-sm text-red-600">{state.errors.endAt[0]}</p>
+        {errors.endAt && (
+          <p className="text-sm text-red-600">{errors.endAt[0]}</p>
         )}
       </div>
 
@@ -124,8 +138,8 @@ export function EventForm({
         <p className="text-xs text-muted-foreground">
           Start and end are in this time zone. Ignored for all-day events.
         </p>
-        {state?.errors?.timeZone && (
-          <p className="text-sm text-red-600">{state.errors.timeZone[0]}</p>
+        {errors.timeZone && (
+          <p className="text-sm text-red-600">{errors.timeZone[0]}</p>
         )}
       </div>
 
@@ -194,9 +208,7 @@ export function EventForm({
         })}
       </fieldset>
 
-      <Button type="submit" disabled={pending}>
-        {pending ? pendingLabel : submitLabel}
-      </Button>
+      <Button type="submit">{submitLabel}</Button>
     </form>
   );
 }

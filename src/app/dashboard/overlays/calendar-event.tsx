@@ -1,14 +1,9 @@
 import { notFound } from "next/navigation";
-import {
-  deleteCalendarEventAction,
-  updateCalendarEventAction,
-  createCalendarEventAction,
-} from "@/app/actions/calendar-events";
-import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { getCurrentUserId } from "@/lib/auth";
 import { isPlaceSearchConfigured } from "@/lib/place-search";
 import { storedCalendarEvent, storedIntentions, storedProjects, storedTimezone } from "@/lib/stored-reads";
 import { convertWallClock } from "@/lib/wall-clock";
+import { DeleteEventButton } from "./delete-event-button";
 import { EventForm } from "./event-form";
 
 export async function NewEventView({
@@ -50,14 +45,12 @@ export async function NewEventView({
 
   return (
     <EventForm
-      action={createCalendarEventAction}
+      saveAs={{ kind: "new", postItId }}
       heading="New event"
       submitLabel="Add event"
-      pendingLabel="Adding..."
       projects={projects}
       intentions={intentions}
       initialValues={initialValues}
-      postItId={postItId}
       mainTimeZone={mainTimeZone}
       suggestPlaces={isPlaceSearchConfigured()}
     />
@@ -85,10 +78,12 @@ export async function EditEventView({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-4">
       <EventForm
-        action={updateCalendarEventAction.bind(null, id)}
+        // Opened again before an edit's save finished, it shows the old
+        // copy first; this swaps in a fresh form once the new one arrives.
+        key={event.updatedAt.toISOString()}
+        saveAs={{ kind: "edit", eventId: id }}
         heading="Edit event"
         submitLabel="Save"
-        pendingLabel="Saving..."
         projects={projects}
         intentions={intentions}
         initialValues={{
@@ -106,11 +101,7 @@ export async function EditEventView({ id }: { id: string }) {
         suggestPlaces={isPlaceSearchConfigured()}
       />
 
-      <form action={deleteCalendarEventAction.bind(null, id)}>
-        <ConfirmSubmitButton confirmMessage="Delete this event? This can't be undone.">
-          Delete event
-        </ConfirmSubmitButton>
-      </form>
+      <DeleteEventButton eventId={id} />
     </div>
   );
 }

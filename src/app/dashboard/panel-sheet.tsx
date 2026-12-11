@@ -1,10 +1,17 @@
 "use client";
 
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Sheet, type PanelArt } from "@/components/ui/sheet";
 import { getCalendarReturnUrl } from "./calendar-location";
 import { PopupHistoryButtons } from "./popup-history";
+
+const ClosePanel = createContext<() => void>(() => {});
+
+/** Closes the popup this is in, at once; e.g. a form that saves in the background. */
+export function useClosePanel() {
+  return useContext(ClosePanel);
+}
 
 /**
  * The frame of a popup: its sheet, art, title and back/forward buttons
@@ -65,7 +72,7 @@ export function PanelSheet({
       backgroundImage={backgroundImage}
       headerStart={<PopupHistoryButtons onClose={close} singleScreen={singleScreen} />}
     >
-      {children}
+      <ClosePanel value={close}>{children}</ClosePanel>
     </Sheet>
   );
 }

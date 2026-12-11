@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { CreateCalendarEventSchema } from "@/lib/calendar-event-schemas";
+import { parseCalendarEventForm } from "@/lib/calendar-event-form";
 import { saveCalendarEventEdit, saveNewCalendarEvent } from "@/lib/calendar-event-saves";
 import { deleteCalendarEvent, moveCalendarEvent } from "@/lib/calendar-events";
 import { getCurrentUserId } from "@/lib/auth";
@@ -20,29 +20,11 @@ export type CalendarEventFormState =
     }
   | undefined;
 
-function parseCalendarEventFormData(formData: FormData) {
-  const rawStartAt = formData.get("startAt");
-  const rawEndAt = formData.get("endAt");
-  const rawProjectId = formData.get("projectId");
-
-  return CreateCalendarEventSchema.safeParse({
-    title: formData.get("title"),
-    startAt: rawStartAt && String(rawStartAt).trim() !== "" ? `${rawStartAt}:00Z` : undefined,
-    endAt: rawEndAt && String(rawEndAt).trim() !== "" ? `${rawEndAt}:00Z` : undefined,
-    isAllDay: formData.get("isAllDay") === "on",
-    location: formData.get("location") || undefined,
-    notes: formData.get("notes") || undefined,
-    projectId: rawProjectId && String(rawProjectId).trim() !== "" ? rawProjectId : undefined,
-    intentionIds: formData.getAll("intentionIds"),
-    timeZone: formData.get("timeZone") || undefined,
-  });
-}
-
 export async function createCalendarEventAction(
   _state: CalendarEventFormState,
   formData: FormData,
 ): Promise<CalendarEventFormState> {
-  const validated = parseCalendarEventFormData(formData);
+  const validated = parseCalendarEventForm(formData);
   if (!validated.success) {
     return { errors: z.flattenError(validated.error).fieldErrors };
   }
@@ -65,7 +47,7 @@ export async function updateCalendarEventAction(
   _state: CalendarEventFormState,
   formData: FormData,
 ): Promise<CalendarEventFormState> {
-  const validated = parseCalendarEventFormData(formData);
+  const validated = parseCalendarEventForm(formData);
   if (!validated.success) {
     return { errors: z.flattenError(validated.error).fieldErrors };
   }

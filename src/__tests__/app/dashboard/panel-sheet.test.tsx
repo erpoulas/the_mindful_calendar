@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { RememberCalendarUrl } from "@/app/dashboard/calendar-location";
-import { PanelSheet } from "@/app/dashboard/panel-sheet";
+import { PanelSheet, useClosePanel } from "@/app/dashboard/panel-sheet";
 
 const { location, push } = vi.hoisted(() => ({
   location: { pathname: "/dashboard", search: "" },
@@ -20,6 +20,11 @@ function setUrl(url: string) {
   location.search = search;
 }
 
+function SaveButton() {
+  const close = useClosePanel();
+  return <button onClick={close}>Save</button>;
+}
+
 function tree() {
   return (
     <>
@@ -27,6 +32,7 @@ function tree() {
       {location.pathname === "/dashboard/journals" && (
         <PanelSheet open title="Journals" titlesByView={{ create: "New journal" }}>
           <p>Journal list</p>
+          <SaveButton />
         </PanelSheet>
       )}
     </>
@@ -50,6 +56,18 @@ describe("PanelSheet", () => {
     fireEvent.click(screen.getByRole("button", { name: "Back" }));
 
     expect(push).toHaveBeenCalledWith("/dashboard?start=2026-12-07");
+    await waitFor(() => expect(screen.queryByText("Journal list")).not.toBeInTheDocument());
+  });
+
+  it("lets what's inside close it at once, e.g. a form that saves in the background", async () => {
+    setUrl("/dashboard?start=2026-12-14");
+    const view = render(tree());
+    setUrl("/dashboard/journals");
+    view.rerender(tree());
+
+    fireEvent.click(await screen.findByRole("button", { name: "Save" }));
+
+    expect(push).toHaveBeenCalledWith("/dashboard?start=2026-12-14");
     await waitFor(() => expect(screen.queryByText("Journal list")).not.toBeInTheDocument());
   });
 
