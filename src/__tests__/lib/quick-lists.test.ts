@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { withRollback } from "@/test/withRollback";
+import { createPostIt, listPostIts } from "@/lib/post-its";
 import {
   addQuickListItem,
   countOpenQuickListItems,
@@ -9,7 +10,9 @@ import {
   getQuickListDetail,
   listQuickListPreviews,
   listQuickLists,
+  listQuickListsWithItems,
   markQuickListOpened,
+  setQuickListItemDone,
   toggleQuickListItem,
   updateQuickList,
   updateQuickListItemText,
@@ -468,6 +471,104 @@ describe("deleteQuickListItem", () => {
       expect(result).toBeNull();
       const detail = await getQuickListDetail(tx, { userId: "test-user-1", quickListId: list.id });
       expect(detail?.items).toHaveLength(1);
+    });
+  });
+});
+
+const LIST_ID = "1a2b3c4d-5e6f-4a8b-9c0d-1e2f3a4b5c6d";
+const ITEM_ID = "2b3c4d5e-6f7a-4b9c-8d1e-2f3a4b5c6d7e";
+
+describe("made in the browser, with their own ids", () => {
+  it("saving a new list again returns the first copy", async () => {
+    await withRollback(async (tx) => {
+      await createQuickList(tx, { userId: "test-user-1", id: LIST_ID, name: "Groceries" });
+      const again = await createQuickList(tx, { userId: "test-user-1", id: LIST_ID, name: "Groceries" });
+
+      expect(again.id).toBe(LIST_ID);
+      expect(await listQuickLists(tx, "test-user-1")).toHaveLength(1);
+    });
+  });
+
+  it("saving a new item again returns the first copy", async () => {
+    await withRollback(async (tx) => {
+      const list = await createQuickList(tx, { userId: "test-user-1", name: "Groceries" });
+      await addQuickListItem(tx, { userId: "test-user-1", quickListId: list.id, id: ITEM_ID, text: "Milk" });
+      const again = await addQuickListItem(tx, { userId: "test-user-1", quickListId: list.id, id: ITEM_ID, text: "Milk" });
+
+      expect(again?.id).toBe(ITEM_ID);
+      expect((await getQuickListDetail(tx, { userId: "test-user-1", quickListId: list.id }))?.items).toHaveLength(1);
+    });
+  });
+
+  it("an item added to the Post-its list keeps its id, and makes one post-it", async () => {
+    await withRollback(async (tx) => {
+      await createPostIt(tx, { userId: "test-user-1", text: "First" });
+      const postItsList = (await listQuickLists(tx, "test-user-1")).find((list) => list.isPostIts)!;
+
+      const item = await addQuickListItem(tx, { userId: "test-user-1", quickListId: postItsList.id, id: ITEM_ID, text: "Call mom" });
+      await addQuickListItem(tx, { userId: "test-user-1", quickListId: postItsList.id, id: ITEM_ID, text: "Call mom" });
+
+      expect(item?.id).toBe(ITEM_ID);
+      expect((await listPostIts(tx, "test-user-1")).map((postIt) => postIt.text)).toEqual(["First", "Call mom"]);
+    });
+  });
+});
+
+describe("setQuickListItemDone", () => {
+  it("ticks an item off or back on, the same however often it's sent", async () => {
+    await withRollback(async (tx) => {
+      const list = await createQuickList(tx, { userId: "test-user-1", name: "Groceries" });
+      const item = await addQuickListItem(tx, { userId: "test-user-1", quickListId: list.id, text: "Milk" });
+
+      await setQuickListItemDone(tx, { userId: "test-user-1", itemId: item!.id, done: true });
+      const twice = await setQuickListItemDone(tx, { userId: "test-user-1", itemId: item!.id, done: true });
+      expect(twice).toMatchObject({ done: true, doneAt: expect.any(Date) });
+
+      expect(await setQuickListItemDone(tx, { userId: "test-user-1", itemId: item!.id, done: false })).toMatchObject({
+        done: false,
+        doneAt: null,
+      });
+    });
+  });
+
+  it("returns null for another user's item", async () => {
+    await withRollback(async (tx) => {
+      const list = await createQuickList(tx, { userId: "test-user-2", name: "Theirs" });
+      const item = await addQuickListItem(tx, { userId: "test-user-2", quickListId: list.id, text: "Milk" });
+
+      expect(await setQuickListItemDone(tx, { userId: "test-user-1", itemId: item!.id, done: true })).toBeNull();
+    });
+  });
+});
+
+describe("listQuickListsWithItems", () => {
+  it("gives every list, most recently opened first, with all its items in the order added", async () => {
+    await withRollback(async (tx) => {
+      const groceries = await createQuickList(tx, { userId: "test-user-1", name: "Groceries" });
+      const packing = await createQuickList(tx, { userId: "test-user-1", name: "Packing" });
+      await createQuickList(tx, { userId: "test-user-2", name: "Theirs" });
+      for (const text of ["Milk", "Eggs", "Bread"]) {
+        await addQuickListItem(tx, { userId: "test-user-1", quickListId: groceries.id, text });
+      }
+      await markQuickListOpened(tx, { userId: "test-user-1", quickListId: groceries.id });
+
+      const lists = await listQuickListsWithItems(tx, "test-user-1");
+
+      expect(lists.map((list) => list.name)).toEqual(["Groceries", "Packing"]);
+      expect(lists[0].items.map((item) => item.text)).toEqual(["Milk", "Eggs", "Bread"]);
+      expect(lists[0]).toEqual({
+        id: groceries.id,
+        name: "Groceries",
+        isPostIts: false,
+        createdAt: expect.any(Date),
+        lastOpenedAt: expect.any(Date),
+        items: [
+          { id: expect.any(String), text: "Milk", done: false },
+          { id: expect.any(String), text: "Eggs", done: false },
+          { id: expect.any(String), text: "Bread", done: false },
+        ],
+      });
+      expect(packing.id).toBe(lists[1].id);
     });
   });
 });

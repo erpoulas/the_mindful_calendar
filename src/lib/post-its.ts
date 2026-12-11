@@ -13,8 +13,8 @@ export async function findOrCreatePostItsList(client: DbClient, userId: string) 
   return list ?? client.quickList.create({ data: { userId, name: POST_ITS_LIST_NAME, isPostIts: true } });
 }
 
-/** Adds a post-it at the end of the board, and its item to the Post-its list. */
-export async function createPostIt(client: DbClient, data: { userId: string; text: string }) {
+/** Adds a post-it at the end of the board, and its item (with `itemId`, if given) to the Post-its list. */
+export async function createPostIt(client: DbClient, { itemId, ...data }: { userId: string; text: string; itemId?: string }) {
   const last = await client.postIt.findFirst({
     where: { userId: data.userId },
     orderBy: { order: "desc" },
@@ -25,7 +25,7 @@ export async function createPostIt(client: DbClient, data: { userId: string; tex
   const postIt = await client.postIt.create({ data: { ...data, order } });
   const list = await findOrCreatePostItsList(client, data.userId);
   await client.quickListItem.create({
-    data: { quickListId: list.id, text: data.text, postItId: postIt.id },
+    data: { id: itemId, quickListId: list.id, text: data.text, postItId: postIt.id },
   });
   return postIt;
 }
