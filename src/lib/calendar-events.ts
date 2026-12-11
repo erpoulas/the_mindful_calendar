@@ -11,6 +11,8 @@ export const withIntentionColors = {
 export async function createCalendarEvent(
   client: DbClient,
   data: {
+    /** Made by the browser for an event it already shows; the database picks one otherwise. */
+    id?: string;
     userId: string;
     title: string;
     startAt?: Date;
@@ -25,6 +27,7 @@ export async function createCalendarEvent(
 ) {
   return client.calendarEvent.create({
     data: {
+      id: data.id,
       userId: data.userId,
       title: data.title,
       startAt: data.startAt,
