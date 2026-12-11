@@ -6,6 +6,9 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { getCurrentUserId, isDemoUser } from "@/lib/auth";
 import { readAffirmationsBoard } from "@/lib/affirmations-board";
 import { affirmationsQuery } from "@/lib/affirmations-store";
+import { readDopamineMenu } from "@/lib/dopamine-menu-board";
+import { dopamineMenuQuery } from "@/lib/dopamine-menu-store";
+import { intentionsQuery } from "@/lib/intentions-store";
 import { quickListsQuery } from "@/lib/quick-lists-store";
 import { calendarEventsQuery } from "@/lib/calendar-store";
 import { calendarParamsFrom, calendarView } from "@/lib/calendar-view";
@@ -18,6 +21,7 @@ import { getGoogleConnection } from "@/lib/google-connections";
 import {
   storedCalendarEvents,
   storedDashboardPreferences,
+  storedIntentions,
   storedJournalSchedules,
   storedQuickListsWithItems,
   storedPostIts,
@@ -70,6 +74,8 @@ export default async function DashboardPage({
     cookies(),
     storedJournalSchedules(userId),
     storedQuickListsWithItems(userId),
+    readDopamineMenu(userId),
+    storedIntentions(userId),
   ]);
   timezoneFreeQueries.catch(() => {});
 
@@ -89,7 +95,7 @@ export default async function DashboardPage({
     affirmations,
     reviewStats,
     events,
-    [{ hiddenPanels, panelOrder }, postIts, googleConnection, cookieStore, journalSchedules, quickLists],
+    [{ hiddenPanels, panelOrder }, postIts, googleConnection, cookieStore, journalSchedules, quickLists, dopamineMenu, intentions],
   ] = await Promise.all([
     readAffirmationsBoard(userId, timeZone),
     // Always this week's (the panels say "this week"), whichever week is on
@@ -106,6 +112,8 @@ export default async function DashboardPage({
   store.setQueryData(calendarEventsQuery(range).queryKey, events);
   store.setQueryData(affirmationsQuery.queryKey, affirmations);
   store.setQueryData(quickListsQuery.queryKey, quickLists);
+  store.setQueryData(dopamineMenuQuery.queryKey, dopamineMenu);
+  store.setQueryData(intentionsQuery.queryKey, intentions);
 
   // Only nudge when connecting would actually work (the Google env vars are
   // set) and the user hasn't already closed the banner.

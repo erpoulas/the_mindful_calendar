@@ -2,8 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { DopamineMenuList, DopaminePick, pickAnother } from "@/app/dashboard/overlays/dopamine-menu-list";
 
-const never = () => new Promise<void>(() => {});
-
 const intentions = [
   { id: "i1", name: "Health", colorHex: "#22c55e" },
   { id: "i2", name: "Family", colorHex: null },
@@ -11,13 +9,13 @@ const intentions = [
 
 function renderMenu() {
   const actions = {
-    addAction: vi.fn<(formData: FormData) => Promise<void>>(never),
-    editTextAction: vi.fn<(itemId: string, formData: FormData) => Promise<void>>(never),
-    deleteAction: vi.fn(never),
+    addAction: vi.fn(),
+    editTextAction: vi.fn(),
+    deleteAction: vi.fn(),
     startNowAction: vi.fn<(itemId: string) => Promise<void>>(async () => {}),
     createPostItAction: vi.fn<(formData: FormData) => Promise<void>>(async () => {}),
-    setIntentionAction: vi.fn(never),
-    setCourseAction: vi.fn(never),
+    setIntentionAction: vi.fn(),
+    setCourseAction: vi.fn(),
   };
   render(
     <DopamineMenuList
@@ -69,12 +67,10 @@ describe("DopamineMenuList", () => {
     fireEvent.change(blankLine, { target: { value: "Dance" } });
     fireEvent.submit(blankLine.closest("form")!);
 
-    expect(await within(screen.getByRole("region", { name: "Desserts" })).findByText("Dance")).toBeInTheDocument();
-    expect(addAction.mock.calls[0][0].get("text")).toBe("Dance");
-    expect(addAction.mock.calls[0][0].get("course")).toBe("DESSERT");
+    await waitFor(() => expect(addAction).toHaveBeenCalledWith("Dance", "DESSERT"));
   });
 
-  it("moves an item to another course from its picker", () => {
+  it("moves an item to another course from its picker, or off them all", () => {
     const { setCourseAction } = renderMenu();
 
     const picker = screen.getByRole("combobox", { name: "Course for Take a walk" });
@@ -82,6 +78,8 @@ describe("DopamineMenuList", () => {
     fireEvent.change(picker, { target: { value: "ENTREE" } });
 
     expect(setCourseAction).toHaveBeenCalledWith("a", "ENTREE");
+    fireEvent.change(picker, { target: { value: "" } });
+    expect(setCourseAction).toHaveBeenLastCalledWith("a", null);
   });
 
   it("edits an item's text in place", async () => {
@@ -92,8 +90,7 @@ describe("DopamineMenuList", () => {
     fireEvent.change(box, { target: { value: "Take a long walk" } });
     fireEvent.keyDown(box, { key: "Enter" });
 
-    await waitFor(() => expect(editTextAction).toHaveBeenCalledWith("a", expect.any(FormData)));
-    expect(editTextAction.mock.calls[0][1].get("text")).toBe("Take a long walk");
+    await waitFor(() => expect(editTextAction).toHaveBeenCalledWith("a", "Take a long walk"));
   });
 
   it("deletes an item whose text is cleared away", async () => {
@@ -105,7 +102,6 @@ describe("DopamineMenuList", () => {
     fireEvent.keyDown(box, { key: "Enter" });
 
     await waitFor(() => expect(deleteAction).toHaveBeenCalledWith("b"));
-    expect(screen.queryByText("Call a friend")).not.toBeInTheDocument();
   });
 
   it("schedules a tagged item with its intention already ticked", () => {
@@ -144,6 +140,8 @@ describe("DopamineMenuList", () => {
     });
 
     expect(setIntentionAction).toHaveBeenCalledWith("b", "i2");
+    fireEvent.change(screen.getByRole("combobox", { name: "Intention for Take a walk" }), { target: { value: "" } });
+    expect(setIntentionAction).toHaveBeenLastCalledWith("a", null);
   });
 });
 

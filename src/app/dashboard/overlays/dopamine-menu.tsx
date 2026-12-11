@@ -1,54 +1,47 @@
-import {
-  addDopamineMenuItemAction,
-  deleteDopamineMenuItemAction,
-  setDopamineMenuItemCourseAction,
-  setDopamineMenuItemIntentionAction,
-  updateDopamineMenuItemTextAction,
-} from "@/app/actions/dopamine-menu";
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
 import { createPostItAction } from "@/app/actions/post-its";
 import { scheduleDopamineItemNowAction } from "@/app/actions/schedule-now";
-import { getCurrentUserId } from "@/lib/auth";
-import { db } from "@/lib/db";
-import { getRandomDopamineMenuItem } from "@/lib/dopamine-menu";
+import { dopamineMenuQuery } from "@/lib/dopamine-menu-store";
 import { findIntentionColor } from "@/lib/intention-colors";
-import { storedDopamineMenuItems, storedIntentions } from "@/lib/stored-reads";
+import { intentionsQuery } from "@/lib/intentions-store";
+import { PanelLoading } from "../panel-loading";
 import { DopamineMenuList, DopaminePick } from "./dopamine-menu-list";
+import { useDopamineSaves } from "./use-dopamine-saves";
 
-export async function DopamineMenuView() {
-  const userId = await getCurrentUserId();
-  const [pick, items, intentions] = await Promise.all([
-    getRandomDopamineMenuItem(db, userId),
-    storedDopamineMenuItems(userId),
-    storedIntentions(userId),
-  ]);
-
-  const menuItems = items.map(({ id, text, intentionId, course }) => ({ id, text, intentionId, course }));
+/** The Dopamine menu popup, drawn from the browser's store (filled in with the dashboard). */
+export function DopamineMenuView() {
+  const { data: menu } = useQuery(dopamineMenuQuery);
+  const { data: intentions } = useQuery(intentionsQuery);
+  const saves = useDopamineSaves();
+  if (!menu || !intentions) return <PanelLoading />;
 
   return (
     <div className="flex flex-col gap-5">
       <h2 className="text-center font-handwritten text-3xl">Dopamine Menu</h2>
 
       <DopaminePick
-        items={menuItems}
-        initialPickId={pick?.id ?? null}
+        items={menu.items}
+        initialPickId={menu.pickId}
         startNowAction={scheduleDopamineItemNowAction}
         createPostItAction={createPostItAction}
       />
 
       <DopamineMenuList
-        items={menuItems}
+        items={menu.items}
         intentions={intentions.map(({ id, name, color }) => ({
           id,
           name,
           colorHex: findIntentionColor(color)?.hex ?? null,
         }))}
-        addAction={addDopamineMenuItemAction}
-        editTextAction={updateDopamineMenuItemTextAction}
-        deleteAction={deleteDopamineMenuItemAction}
+        addAction={saves.add}
+        editTextAction={saves.setText}
+        deleteAction={saves.remove}
         startNowAction={scheduleDopamineItemNowAction}
         createPostItAction={createPostItAction}
-        setIntentionAction={setDopamineMenuItemIntentionAction}
-        setCourseAction={setDopamineMenuItemCourseAction}
+        setIntentionAction={saves.setIntention}
+        setCourseAction={saves.setCourse}
       />
     </div>
   );

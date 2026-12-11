@@ -7,10 +7,11 @@ import { COURSE_INFO, DOPAMINE_COURSES, type DopamineCourse } from "@/lib/dopami
 import { Checklist } from "./checklist";
 import type { IntentionChoice } from "./intention-chips";
 import { CopyToPostItButton, iconButtonClass, ScheduleIconLink, StartNowButton } from "./item-actions";
-import { saveInBackground } from "./use-optimistic-list";
 
 type DopamineItem = { id: string; text: string; intentionId: string | null; course: DopamineCourse | null };
 type MenuItem = DopamineItem & { done: boolean };
+
+const textOf = (formData: FormData) => String(formData.get("text") ?? "").trim();
 
 /**
  * The dopamine menu, laid out like a restaurant menu: a section per course
@@ -36,15 +37,15 @@ export function DopamineMenuList({
 }: {
   items: DopamineItem[];
   intentions: IntentionChoice[];
-  addAction: (formData: FormData) => Promise<void>;
-  editTextAction: (itemId: string, formData: FormData) => Promise<void>;
-  deleteAction: (itemId: string) => Promise<void>;
+  addAction: (text: string, course: DopamineCourse | null) => void;
+  editTextAction: (itemId: string, text: string) => void;
+  deleteAction: (itemId: string) => void;
   startNowAction: (itemId: string) => Promise<void>;
   createPostItAction: (formData: FormData) => Promise<void>;
-  /** Saves an item's intention; "" clears it. */
-  setIntentionAction: (itemId: string, intentionId: string) => Promise<void>;
-  /** Moves an item to a course; "" takes it off, to "Anytime". */
-  setCourseAction: (itemId: string, course: string) => Promise<void>;
+  /** Saves an item's intention; null clears it. */
+  setIntentionAction: (itemId: string, intentionId: string | null) => void;
+  /** Moves an item to a course; null takes it off, to "Anytime". */
+  setCourseAction: (itemId: string, course: DopamineCourse | null) => void;
 }) {
   const intentionById = new Map(intentions.map((intention) => [intention.id, intention]));
   const hasUntagged = items.some((item) => !item.course);
@@ -76,13 +77,11 @@ export function DopamineMenuList({
               listId={headingId}
               look="menu"
               items={items.filter((item) => item.course === course).map((item) => ({ ...item, done: false }))}
+              changesShowInItems
               addPlaceholder={placeholder}
-              addAction={(_listId, formData) => {
-                formData.set("course", course ?? "");
-                return addAction(formData);
-              }}
-              editTextAction={editTextAction}
-              deleteAction={deleteAction}
+              addAction={async (_listId, formData) => addAction(textOf(formData), course)}
+              editTextAction={async (itemId, formData) => editTextAction(itemId, textOf(formData))}
+              deleteAction={async (itemId) => deleteAction(itemId)}
               startNowAction={startNowAction}
               // An empty menu is ready to type its first appetizer into.
               focusNewItem={items.length === 0 && index === 0}
@@ -129,18 +128,15 @@ function CoursePicker({
   setCourseAction,
 }: {
   item: MenuItem;
-  setCourseAction: (itemId: string, course: string) => Promise<void>;
+  setCourseAction: (itemId: string, course: DopamineCourse | null) => void;
 }) {
   return (
     <span className={`relative ${iconButtonClass}`} title="Course">
       <Utensils className="size-4" aria-hidden />
       <select
         aria-label={`Course for ${item.text}`}
-        defaultValue={item.course ?? ""}
-        onChange={(event) => {
-          const course = event.target.value;
-          void saveInBackground(() => setCourseAction(item.id, course));
-        }}
+        value={item.course ?? ""}
+        onChange={(event) => setCourseAction(item.id, (event.target.value || null) as DopamineCourse | null)}
         className="absolute inset-0 cursor-pointer opacity-0"
       >
         <option value="">Anytime (no course)</option>
@@ -166,18 +162,15 @@ function IntentionPicker({
 }: {
   item: MenuItem;
   intentions: IntentionChoice[];
-  setIntentionAction: (itemId: string, intentionId: string) => Promise<void>;
+  setIntentionAction: (itemId: string, intentionId: string | null) => void;
 }) {
   return (
     <span className={`relative ${iconButtonClass}`} title="Intention">
       <Tag className="size-4" aria-hidden />
       <select
         aria-label={`Intention for ${item.text}`}
-        defaultValue={item.intentionId ?? ""}
-        onChange={(event) => {
-          const intentionId = event.target.value;
-          void saveInBackground(() => setIntentionAction(item.id, intentionId));
-        }}
+        value={item.intentionId ?? ""}
+        onChange={(event) => setIntentionAction(item.id, event.target.value || null)}
         className="absolute inset-0 cursor-pointer opacity-0"
       >
         <option value="">No intention</option>
