@@ -33,7 +33,9 @@ export function MonthGrid({
 
   return (
     <div
-      className="grid h-full grid-cols-7 overflow-hidden text-xs"
+      // The box's frame draws the outer edge, so Sunday's right line and the
+      // last week's bottom line would double it.
+      className="grid h-full grid-cols-7 overflow-hidden text-xs [&>*:nth-child(7n)]:border-r-0 [&>*:nth-last-child(-n+7)]:border-b-0"
       style={{ gridTemplateRows: `auto repeat(${weekRows}, 1fr)` }}
     >
       {["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label) => (

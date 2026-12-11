@@ -138,14 +138,11 @@ export function Calendar({
         </CalendarLink>
       </div>
 
-      {/* In month view this box is what scrolls, and the calendar's
-          scrollbar always shows (others only on hover or scroll). The week's
-          time grid scrolls itself, below its day headers. */}
+      {/* Neither view scrolls this box: the month fits it (each day shows
+          what fits), and the week's time grid scrolls itself. */}
       <div
         data-tour="calendar"
-        data-background-scroll={isMonth ? "" : undefined}
-        data-scrollbar={isMonth ? "always" : undefined}
-        className={`relative z-10 mx-0 mb-2 min-h-0 flex-1 rounded border border-border lg:mx-4 ${isMonth ? "overflow-auto" : "flex flex-col overflow-hidden"}`}
+        className="relative z-10 mx-0 mb-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded border border-border lg:mx-4"
       >
         {body}
       </div>
