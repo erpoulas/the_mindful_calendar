@@ -106,18 +106,6 @@ export function keepAffirmationUntil(
   return lastDay;
 }
 
-/**
- * Today's pick from the list: the same all day (so every screen agrees),
- * a different one most days. Adding or removing one can change it.
- */
-async function getDailyAffirmation(client: DbClient, userId: string, day: Date) {
-  // Ordered by id so every read sees the list in the same order.
-  const affirmations = await client.affirmation.findMany({ where: { userId }, orderBy: { id: "asc" } });
-  if (affirmations.length === 0) return null;
-  const seed = `${userId}:${day.toISOString().slice(0, 10)}`;
-  return affirmations[hashText(seed) % affirmations.length];
-}
-
 /** A quick, steady number from text (FNV-1a), so the same day gives the same pick. */
 function hashText(text: string) {
   let hash = 2166136261;
@@ -128,8 +116,37 @@ function hashText(text: string) {
   return hash >>> 0;
 }
 
+/**
+ * Today's pick from the list: the same all day (so every screen agrees),
+ * a different one most days. Adding or removing one can change it.
+ */
+export function dailyAffirmationPick<Affirmation extends { id: string }>(
+  affirmations: Affirmation[],
+  userId: string,
+  timeZone: string,
+  now = new Date(),
+): Affirmation | null {
+  if (affirmations.length === 0) return null;
+  // Sorted by id, so every read sees the list in the same order.
+  const sorted = [...affirmations].sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const seed = `${userId}:${todayIn(timeZone, now).toISOString().slice(0, 10)}`;
+  return sorted[hashText(seed) % sorted.length];
+}
+
 /** The big one at the top of the card: pinned (isOverride) or today's pick from the list. */
 export type TodayAffirmation = { text: string; isOverride: boolean; keepUntil: Date | null };
+
+/** The pinned affirmation while its time lasts (keepUntil is its last day; null: until changed). */
+export async function getPinnedAffirmation(
+  client: DbClient,
+  userId: string,
+  timeZone = "UTC",
+  now = new Date(),
+): Promise<{ text: string; keepUntil: Date | null } | null> {
+  const pinned = await client.todayAffirmation.findUnique({ where: { userId } });
+  if (!pinned || (pinned.keepUntil !== null && pinned.keepUntil < todayIn(timeZone, now))) return null;
+  return { text: pinned.text, keepUntil: pinned.keepUntil };
+}
 
 export async function getTodayAffirmation(
   client: DbClient,
@@ -137,11 +154,10 @@ export async function getTodayAffirmation(
   timeZone = "UTC",
   now = new Date(),
 ): Promise<TodayAffirmation | null> {
-  const override = await client.todayAffirmation.findUnique({ where: { userId } });
-  if (override && (override.keepUntil === null || override.keepUntil >= todayIn(timeZone, now))) {
-    return { text: override.text, isOverride: true, keepUntil: override.keepUntil };
-  }
+  const pinned = await getPinnedAffirmation(client, userId, timeZone, now);
+  if (pinned) return { ...pinned, isOverride: true };
 
-  const picked = await getDailyAffirmation(client, userId, todayIn(timeZone, now));
+  const affirmations = await client.affirmation.findMany({ where: { userId } });
+  const picked = dailyAffirmationPick(affirmations, userId, timeZone, now);
   return picked ? { text: picked.text, isOverride: false, keepUntil: null } : null;
 }

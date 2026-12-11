@@ -11,7 +11,7 @@ vi.mock("@/lib/db", () => ({ db: {} }));
 vi.mock("@/lib/stored-results", () => ({ forgetStoredFromRoute: vi.fn() }));
 vi.mock("@/lib/affirmations", () => ({ addAffirmation: vi.fn(async () => ({ id: "a2", text: "I am enough" })) }));
 vi.mock("@/lib/affirmations-board", () => ({
-  readAffirmationsBoard: vi.fn(async () => ({ items: [{ id: "a1", text: "I can" }], today: null, timeZone: "UTC" })),
+  readAffirmationsBoard: vi.fn(async () => ({ items: [{ id: "a1", text: "I can" }], pinned: null, timeZone: "UTC", userId: "user-1" })),
 }));
 
 const NEW_ID = "0b8f6e2a-3c4d-4e5f-8a9b-0c1d2e3f4a5b";
@@ -24,10 +24,10 @@ afterEach(() => {
 });
 
 describe("GET /api/affirmations", () => {
-  it("answers with the list, today's affirmation and the zone today is read in", async () => {
+  it("answers with the list, what's pinned, and what today's pick is worked out from", async () => {
     const response = await GET(request("GET"), noParams);
 
-    expect(await response.json()).toEqual({ items: [{ id: "a1", text: "I can" }], today: null, timeZone: "UTC" });
+    expect(await response.json()).toEqual({ items: [{ id: "a1", text: "I can" }], pinned: null, timeZone: "UTC", userId: "user-1" });
     expect(readAffirmationsBoard).toHaveBeenCalledWith("user-1");
   });
 });

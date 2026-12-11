@@ -39,6 +39,11 @@ export class ApiClient {
     return this.request<Result>("POST", path, body);
   }
 
+  /** Replaces the whole thing, e.g. the pinned affirmation. */
+  put<Result>(path: string, body?: unknown) {
+    return this.request<Result>("PUT", path, body);
+  }
+
   patch<Result>(path: string, body?: unknown) {
     return this.request<Result>("PATCH", path, body);
   }

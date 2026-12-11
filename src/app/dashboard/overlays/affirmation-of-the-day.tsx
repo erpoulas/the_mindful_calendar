@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { Check, Pin, Shuffle, X } from "lucide-react";
-import { clearTodayAffirmationAction, setTodayAffirmationAction } from "@/app/actions/affirmations";
-import { KEEP_AFFIRMATION_FOR, KEEP_AFFIRMATION_LABELS } from "@/lib/affirmation-schemas";
+import { KEEP_AFFIRMATION_FOR, KEEP_AFFIRMATION_LABELS, SetTodayAffirmationSchema } from "@/lib/affirmation-schemas";
 import { pickAnother } from "./dopamine-menu-list";
 import { AFFIRMATION_GLASS_CLASS, AFFIRMATION_LABEL_CLASS } from "./affirmation-styles";
+import { useTodayAffirmationSaves } from "./use-affirmation-saves";
 
 type Affirmation = { id: string; text: string };
 
@@ -49,9 +49,12 @@ export function AffirmationOfTheDay({
 }) {
   const [editing, setEditing] = useState(false);
   const [shownText, setShownText] = useState(text);
+  const { pin, unpin } = useTodayAffirmationSaves();
 
-  async function save(formData: FormData) {
-    await setTodayAffirmationAction(formData);
+  // Shows at once and saves in the background (useTodayAffirmationSaves).
+  function save(formData: FormData) {
+    const checked = SetTodayAffirmationSchema.safeParse({ text: formData.get("text"), keepFor: formData.get("keepFor") });
+    if (checked.success) pin(checked.data.text, checked.data.keepFor);
     setEditing(false);
   }
 
@@ -149,15 +152,14 @@ export function AffirmationOfTheDay({
               <Pin className="size-3.5" aria-hidden />
               {pinnedLabel}
             </span>
-            <form action={clearTodayAffirmationAction}>
-              <button
-                type="submit"
-                title="Go back to a daily pick from your list"
-                className="rounded-full bg-white/45 px-2.5 py-0.5 ring-1 ring-white/80 transition hover:bg-white/75"
-              >
-                Unpin
-              </button>
-            </form>
+            <button
+              type="button"
+              onClick={unpin}
+              title="Go back to a daily pick from your list"
+              className="rounded-full bg-white/45 px-2.5 py-0.5 ring-1 ring-white/80 transition hover:bg-white/75"
+            >
+              Unpin
+            </button>
           </div>
         ) : (
           canShuffle && (

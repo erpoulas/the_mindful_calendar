@@ -1,13 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { AffirmationOfTheDay, affirmationTextSize } from "@/app/dashboard/overlays/affirmation-of-the-day";
 
-vi.mock("@/app/actions/affirmations", () => ({
-  setTodayAffirmationAction: vi.fn(async () => {}),
-  clearTodayAffirmationAction: vi.fn(async () => {}),
+const { pin, unpin } = vi.hoisted(() => ({ pin: vi.fn(), unpin: vi.fn() }));
+vi.mock("@/app/dashboard/overlays/use-affirmation-saves", () => ({
+  useTodayAffirmationSaves: () => ({ pin, unpin }),
 }));
 
-import { setTodayAffirmationAction } from "@/app/actions/affirmations";
-import { AffirmationOfTheDay, affirmationTextSize } from "@/app/dashboard/overlays/affirmation-of-the-day";
+afterEach(() => {
+  vi.clearAllMocks();
+});
 
 const LIST = [
   { id: "a", text: "I am enough" },
@@ -27,7 +29,7 @@ describe("AffirmationOfTheDay", () => {
     expect(screen.getByRole("radio", { name: "Just today" })).toHaveProperty("checked", true);
   });
 
-  it("saves the edited text with how long to keep it, then closes the editor", async () => {
+  it("pins the edited text for as long as chosen, and closes the editor at once", () => {
     render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={LIST} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit today's affirmation" }));
 
@@ -37,22 +39,18 @@ describe("AffirmationOfTheDay", () => {
     fireEvent.click(screen.getByRole("radio", { name: "For a week" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    await waitFor(() => expect(setTodayAffirmationAction).toHaveBeenCalled());
-    const formData = vi.mocked(setTodayAffirmationAction).mock.calls[0][0];
-    expect(formData.get("text")).toBe("I can rest");
-    expect(formData.get("keepFor")).toBe("week");
-    await waitFor(() => expect(screen.queryByRole("textbox")).toBeNull());
+    expect(pin).toHaveBeenCalledWith("I can rest", "week");
+    expect(screen.queryByRole("textbox")).toBeNull();
   });
 
   it("Escape closes the editor without saving", () => {
-    vi.mocked(setTodayAffirmationAction).mockClear();
     render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={LIST} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit today's affirmation" }));
 
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
 
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(setTodayAffirmationAction).not.toHaveBeenCalled();
+    expect(pin).not.toHaveBeenCalled();
   });
 
   it("shows how long a pinned affirmation lasts, with a way to unpin it", () => {
@@ -61,6 +59,14 @@ describe("AffirmationOfTheDay", () => {
     expect(screen.getByText("Pinned through Dec 3")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Unpin" })).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Show a different one" })).toBeNull();
+  });
+
+  it("unpins, going back to the daily pick", () => {
+    render(<AffirmationOfTheDay text="I am enough" pinnedLabel="Pinned through Dec 3" list={LIST} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Unpin" }));
+
+    expect(unpin).toHaveBeenCalled();
   });
 
   it("shuffles to a different one from the list on the spot", () => {

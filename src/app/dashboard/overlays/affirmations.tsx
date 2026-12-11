@@ -1,36 +1,26 @@
-import {
-  addAffirmationAction,
-  deleteAffirmationAction,
-  updateAffirmationTextAction,
-} from "@/app/actions/affirmations";
+"use client";
+
+import { useQuery } from "@tanstack/react-query";
+import { affirmationsQuery, todayAffirmation } from "@/lib/affirmations-store";
+import { PanelLoading } from "../panel-loading";
 import { AffirmationOfTheDay } from "./affirmation-of-the-day";
 import { AffirmationsList } from "./affirmations-list";
 import { AFFIRMATION_GLASS_CLASS, AFFIRMATION_LABEL_CLASS } from "./affirmation-styles";
-import { getCurrentUserId } from "@/lib/auth";
-import { storedAffirmations, storedTimezone } from "@/lib/stored-reads";
-import { db } from "@/lib/db";
-import { getTodayAffirmation, pinnedAffirmationLabel } from "@/lib/affirmations";
 
-export async function AffirmationsView() {
-  const userId = await getCurrentUserId();
-  // The list doesn't need the timezone, so it loads while the timezone does.
-  const [{ today, timeZone }, affirmations] = await Promise.all([
-    storedTimezone(userId).then(async (timeZone) => ({
-      timeZone,
-      today: await getTodayAffirmation(db, userId, timeZone),
-    })),
-    storedAffirmations(userId),
-  ]);
-  const list = affirmations.map(({ id, text }) => ({ id, text }));
+/** The Affirmations popup, drawn from the browser's store (filled in with the dashboard). */
+export function AffirmationsView() {
+  const { data: board } = useQuery(affirmationsQuery);
+  if (!board) return <PanelLoading />;
+  const today = todayAffirmation(board);
 
   return (
     <div className="flex flex-col gap-6 [@media(max-height:760px)]:gap-3">
       <AffirmationOfTheDay
         // A fresh one after a save, so it shows the new text, not the old shuffle.
-        key={today?.text ?? ""}
-        text={today?.text ?? null}
-        pinnedLabel={today?.isOverride ? pinnedAffirmationLabel(today.keepUntil, timeZone) : null}
-        list={list}
+        key={today.text ?? ""}
+        text={today.text}
+        pinnedLabel={today.pinnedLabel}
+        list={board.items}
       />
 
       {/* Grows with the list; the whole card scrolls to reach the end. */}
@@ -41,12 +31,7 @@ export async function AffirmationsView() {
         <h3 id="affirmations-list" className={`text-center ${AFFIRMATION_LABEL_CLASS}`}>
           Your list
         </h3>
-        <AffirmationsList
-          items={list}
-          addAction={addAffirmationAction}
-          editTextAction={updateAffirmationTextAction}
-          deleteAction={deleteAffirmationAction}
-        />
+        <AffirmationsList items={board.items} />
       </section>
     </div>
   );

@@ -3,7 +3,9 @@ import { withRollback } from "@/test/withRollback";
 import {
   addAffirmation,
   clearTodayAffirmation,
+  dailyAffirmationPick,
   deleteAffirmation,
+  getPinnedAffirmation,
   getRandomAffirmation,
   getTodayAffirmation,
   keepAffirmationUntil,
@@ -266,6 +268,41 @@ describe("setTodayAffirmation / getTodayAffirmation", () => {
 
       expect(result?.text).toBe("Mine");
     });
+  });
+});
+
+describe("getPinnedAffirmation", () => {
+  it("gives the pinned one through its last day, and nothing after", async () => {
+    await withRollback(async (tx) => {
+      const lastDay = new Date("2026-12-10T00:00:00Z");
+      await setTodayAffirmation(tx, { userId: "test-user-1", text: "I can rest", keepUntil: lastDay });
+
+      expect(await getPinnedAffirmation(tx, "test-user-1", "UTC", new Date("2026-12-10T22:00:00Z"))).toEqual({
+        text: "I can rest",
+        keepUntil: lastDay,
+      });
+      expect(await getPinnedAffirmation(tx, "test-user-1", "UTC", new Date("2026-12-11T01:00:00Z"))).toBeNull();
+    });
+  });
+});
+
+describe("dailyAffirmationPick", () => {
+  const list = [
+    { id: "c", text: "Three" },
+    { id: "a", text: "One" },
+    { id: "b", text: "Two" },
+  ];
+
+  it("picks the same one all day, whatever order the list comes in", () => {
+    const now = new Date("2026-12-10T12:00:00Z");
+    const pick = dailyAffirmationPick(list, "user-1", "UTC", now);
+
+    expect(dailyAffirmationPick([...list].reverse(), "user-1", "UTC", now)).toEqual(pick);
+    expect(dailyAffirmationPick(list, "user-1", "UTC", new Date("2026-12-10T23:00:00Z"))).toEqual(pick);
+  });
+
+  it("has nothing to pick from an empty list", () => {
+    expect(dailyAffirmationPick([], "user-1", "UTC")).toBeNull();
   });
 });
 

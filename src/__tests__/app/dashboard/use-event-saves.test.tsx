@@ -72,18 +72,24 @@ describe("useMoveEvent", () => {
     await waitFor(() => expect(isOutOfDate()).toBe(true));
   });
 
-  it("waits for the last of several quick moves before reloading", async () => {
+  it("sends quick moves one after another, and reloads only after the last", async () => {
     let finishFirst = () => {};
     vi.mocked(api.patch)
       .mockReturnValueOnce(new Promise((resolve) => (finishFirst = () => resolve({}))))
       .mockReturnValueOnce(new Promise(() => {}));
-    const { result, isOutOfDate } = setUp(useMoveEvent);
+    const { result, shownStart, isOutOfDate } = setUp(useMoveEvent);
+    const later = new Date("2026-12-11T09:00:00Z");
 
     act(() => result.current.mutate(MOVE));
-    act(() => result.current.mutate({ ...MOVE, startAt: new Date("2026-12-11T09:00:00Z") }));
-    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(2));
+    act(() => result.current.mutate({ ...MOVE, startAt: later }));
+
+    // Both show at once, but the second waits to be sent.
+    await waitFor(() => expect(shownStart()).toEqual(later));
+    expect(api.patch).toHaveBeenCalledTimes(1);
+
     await act(async () => finishFirst());
 
+    await waitFor(() => expect(api.patch).toHaveBeenCalledTimes(2));
     expect(isOutOfDate()).toBe(false);
   });
 });

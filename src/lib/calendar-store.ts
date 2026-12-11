@@ -2,6 +2,7 @@ import { queryOptions, type QueryClient, type QueryKey } from "@tanstack/react-q
 import { api } from "./api-client";
 import type { listCalendarEvents } from "./calendar-events";
 import type { DateRange } from "./calendar-view";
+import { StoreArea } from "./store-area";
 
 /** An event as the calendar shows it: with its intentions' colors and, for a journal entry, its journal. */
 export type CalendarStoreEvent = Awaited<ReturnType<typeof listCalendarEvents>>[number];
@@ -16,8 +17,6 @@ export function calendarEventsQuery(range: DateRange) {
   });
 }
 
-const EVENTS_AREA = { queryKey: ["events"] };
-
 /** The range a stored copy holds, read back from its key (see calendarEventsQuery). */
 function rangeOf(queryKey: QueryKey) {
   return { start: new Date(String(queryKey[1])), end: new Date(String(queryKey[2])) };
@@ -31,12 +30,14 @@ const byStart = (a: CalendarStoreEvent, b: CalendarStoreEvent) =>
  * or month grid. A save shows its change here at once (put, remove) and
  * puts everything back if it fails (snapshot).
  */
-export class CalendarEventStore {
-  constructor(private readonly queryClient: QueryClient) {}
+export class CalendarEventStore extends StoreArea {
+  constructor(queryClient: QueryClient) {
+    super(queryClient, "events");
+  }
 
   /** The event from whichever stored range holds it. */
   find(eventId: string): CalendarStoreEvent | undefined {
-    for (const [, events] of this.queryClient.getQueriesData<CalendarStoreEvent[]>(EVENTS_AREA)) {
+    for (const [, events] of this.queryClient.getQueriesData<CalendarStoreEvent[]>(this.filter)) {
       const found = events?.find((event) => event.id === eventId);
       if (found) return found;
     }
@@ -45,7 +46,7 @@ export class CalendarEventStore {
 
   /** Puts a new or changed event into each stored range its start falls in, and takes it out of the rest. */
   put(event: CalendarStoreEvent) {
-    for (const [queryKey, events] of this.queryClient.getQueriesData<CalendarStoreEvent[]>(EVENTS_AREA)) {
+    for (const [queryKey, events] of this.queryClient.getQueriesData<CalendarStoreEvent[]>(this.filter)) {
       if (!events) continue;
       const { start, end } = rangeOf(queryKey);
       const others = events.filter((stored) => stored.id !== event.id);
@@ -55,26 +56,8 @@ export class CalendarEventStore {
   }
 
   remove(eventId: string) {
-    this.queryClient.setQueriesData<CalendarStoreEvent[]>(EVENTS_AREA, (events) =>
+    this.queryClient.setQueriesData<CalendarStoreEvent[]>(this.filter, (events) =>
       events?.filter((event) => event.id !== eventId),
     );
-  }
-
-  /** Stops loads on their way, so an answer sent before a change can't wipe it off the screen. */
-  async stopLoads() {
-    await this.queryClient.cancelQueries(EVENTS_AREA);
-  }
-
-  /** Copies every stored range; calling the result puts them all back. */
-  snapshot(): () => void {
-    const copies = this.queryClient.getQueriesData<CalendarStoreEvent[]>(EVENTS_AREA);
-    return () => {
-      for (const [queryKey, events] of copies) this.queryClient.setQueryData(queryKey, events);
-    };
-  }
-
-  /** Reloads the ranges on screen (and the rest when next shown), to match what the server saved. */
-  async refresh() {
-    await this.queryClient.invalidateQueries(EVENTS_AREA);
   }
 }

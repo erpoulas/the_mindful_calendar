@@ -1,5 +1,5 @@
 import { SetTodayAffirmationSchema } from "@/lib/affirmation-schemas";
-import { clearTodayAffirmation, keepAffirmationUntil, setTodayAffirmation, type TodayAffirmation } from "@/lib/affirmations";
+import { clearTodayAffirmation, keepAffirmationUntil, setTodayAffirmation } from "@/lib/affirmations";
 import { apiRoute } from "@/lib/api-route";
 import { db } from "@/lib/db";
 import { storedTimezone } from "@/lib/stored-reads";
@@ -8,10 +8,10 @@ import { storedTimezone } from "@/lib/stored-reads";
 export const PUT = apiRoute({
   input: SetTodayAffirmationSchema,
   forgets: ["affirmations"],
-  handle: async ({ userId, input: { text, keepFor } }): Promise<TodayAffirmation> => {
+  handle: async ({ userId, input: { text, keepFor } }) => {
     const keepUntil = keepAffirmationUntil(keepFor, await storedTimezone(userId));
     await setTodayAffirmation(db, { userId, text, keepUntil });
-    return { text, isOverride: true, keepUntil };
+    return { text, keepUntil };
   },
 });
 

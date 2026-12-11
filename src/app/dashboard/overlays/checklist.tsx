@@ -56,6 +56,7 @@ export function Checklist<Item extends ChecklistItem>({
   renderNote,
   look = "checklist",
   focusNewItem = false,
+  changesShowInItems = false,
 }: {
   listId: string;
   items: Item[];
@@ -88,8 +89,17 @@ export function Checklist<Item extends ChecklistItem>({
   look?: "checklist" | "menu";
   /** Puts the cursor on the blank line, e.g. in a list that was just made. */
   focusNewItem?: boolean;
+  /**
+   * The items come from the browser's store, which shows each change at
+   * once itself, so the list doesn't add its own copy of the change.
+   */
+  changesShowInItems?: boolean;
 }) {
-  const [shownItems, changeList] = useOptimisticList(items);
+  const [optimisticItems, changeOptimisticList] = useOptimisticList(items);
+  const shownItems = changesShowInItems ? items : optimisticItems;
+  const changeList: typeof changeOptimisticList = (change) => {
+    if (!changesShowInItems) changeOptimisticList(change);
+  };
   const addFormRef = useRef<HTMLFormElement>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   // Clicking an item selects all its text; arriving by Backspace puts the

@@ -28,7 +28,7 @@ describe("PUT /api/affirmations/today", () => {
   it("pins the affirmation for as long as chosen, counted in the user's zone", async () => {
     const response = await PUT(request("PUT", { text: " I can rest ", keepFor: "week" }), noParams);
 
-    expect(await response.json()).toEqual({ text: "I can rest", isOverride: true, keepUntil: { $date: LAST_DAY.toISOString() } });
+    expect(await response.json()).toEqual({ text: "I can rest", keepUntil: { $date: LAST_DAY.toISOString() } });
     expect(keepAffirmationUntil).toHaveBeenCalledWith("week", "America/Denver");
     expect(setTodayAffirmation).toHaveBeenCalledWith({}, { userId: "user-1", text: "I can rest", keepUntil: LAST_DAY });
     expect(forgetStoredFromRoute).toHaveBeenCalledWith("user-1", ["affirmations"]);

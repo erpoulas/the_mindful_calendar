@@ -68,6 +68,21 @@ describe("Checklist", () => {
     save.finish();
   });
 
+  it("leaves showing a change to the store when its items come from there", async () => {
+    const addAction = vi.fn(async () => {});
+    const deleteAction = vi.fn(async () => {});
+    renderChecklist({ addAction, deleteAction, editTextAction: vi.fn(async () => {}), changesShowInItems: true });
+    const box = screen.getByRole("textbox", { name: "New item" }) as HTMLInputElement;
+
+    fireEvent.change(box, { target: { value: "Walk the dog" } });
+    fireEvent.submit(box.form!);
+
+    await waitFor(() => expect(addAction).toHaveBeenCalled());
+    expect(box.value).toBe("");
+    // The store's items don't have it yet, and the list adds no copy of its own.
+    expect(screen.queryByText("Walk the dog")).not.toBeInTheDocument();
+  });
+
   it("adds nothing when Enter is pressed on an empty line", async () => {
     const addAction = vi.fn(async () => {});
     renderChecklist({ addAction });

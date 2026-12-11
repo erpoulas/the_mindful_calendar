@@ -36,14 +36,16 @@ describe("ApiClient", () => {
     expect(new Headers(init?.headers).get("Content-Type")).toBe("application/json");
   });
 
-  it("has PATCH and DELETE too", async () => {
+  it("has PUT, PATCH and DELETE too", async () => {
     const send = fakeFetch(200, null);
     const api = new ApiClient(send);
 
+    await api.put("/api/items/today", { text: "Eggs" });
     await api.patch("/api/items/i1", { text: "Eggs" });
     await api.delete("/api/items/i1");
 
     expect(send.mock.calls.map(([url, init]) => `${init?.method} ${url}`)).toEqual([
+      "PUT /api/items/today",
       "PATCH /api/items/i1",
       "DELETE /api/items/i1",
     ]);

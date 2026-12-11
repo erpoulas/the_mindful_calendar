@@ -1,16 +1,19 @@
-import { getTodayAffirmation, type TodayAffirmation } from "./affirmations";
+import { getPinnedAffirmation } from "./affirmations";
 import { db } from "./db";
 import { storedAffirmations, storedTimezone } from "./stored-reads";
 
 /** What the Affirmations popup and sidebar card show, as kept in the browser's store. */
 export type AffirmationsBoard = {
   items: { id: string; text: string }[];
-  today: TodayAffirmation | null;
+  /** Shown instead of the daily pick while it lasts (keepUntil is its last day). */
+  pinned: { text: string; keepUntil: Date | null } | null;
   /** The zone "today" is read in, so the browser can work out how long a pin lasts. */
   timeZone: string;
+  /** Seeds today's pick from the list, so the browser picks the same one the server would (dailyAffirmationPick). */
+  userId: string;
 };
 
-/** The stored list, plus today's affirmation picked fresh (picks aren't stored; see stored-reads.ts). */
+/** The stored list, plus what's pinned, worked out fresh (see stored-reads.ts). */
 export async function readAffirmationsBoard(userId: string, knownTimeZone?: string): Promise<AffirmationsBoard> {
   const [affirmations, timeZone] = await Promise.all([
     storedAffirmations(userId),
@@ -18,7 +21,8 @@ export async function readAffirmationsBoard(userId: string, knownTimeZone?: stri
   ]);
   return {
     items: affirmations.map(({ id, text }) => ({ id, text })),
-    today: await getTodayAffirmation(db, userId, timeZone),
+    pinned: await getPinnedAffirmation(db, userId, timeZone),
     timeZone,
+    userId,
   };
 }

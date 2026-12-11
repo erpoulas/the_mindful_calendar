@@ -4,7 +4,8 @@ import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { logout } from "@/app/actions/auth";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { getCurrentUserId, isDemoUser } from "@/lib/auth";
-import { getTodayAffirmation } from "@/lib/affirmations";
+import { readAffirmationsBoard } from "@/lib/affirmations-board";
+import { affirmationsQuery } from "@/lib/affirmations-store";
 import { calendarEventsQuery } from "@/lib/calendar-store";
 import { calendarParamsFrom, calendarView } from "@/lib/calendar-view";
 import { getWeekRange } from "@/lib/calendar-week";
@@ -82,12 +83,12 @@ export default async function DashboardPage({
   // Every query at once: each query waited on in turn would add its own trip
   // to the database to every page load.
   const [
-    affirmation,
+    affirmations,
     reviewStats,
     events,
     [{ hiddenPanels, panelOrder }, postIts, googleConnection, cookieStore, journalSchedules],
   ] = await Promise.all([
-    getTodayAffirmation(db, userId, timeZone),
+    readAffirmationsBoard(userId, timeZone),
     // Always this week's (the panels say "this week"), whichever week is on
     // screen. Also holds the intention breakdown, so it isn't fetched twice.
     storedWeeklyReviewStats(userId, getWeekRange(today).start),
@@ -95,10 +96,12 @@ export default async function DashboardPage({
     timezoneFreeQueries,
   ]);
 
-  // The first range's events go into the browser's store with the page, so
-  // the calendar draws at once; it loads other weeks itself (CalendarProvider).
+  // These go into the browser's store with the page, so the calendar and
+  // the affirmations draw at once; the calendar loads other weeks itself
+  // (CalendarProvider).
   const store = makeQueryClient();
   store.setQueryData(calendarEventsQuery(range).queryKey, events);
+  store.setQueryData(affirmationsQuery.queryKey, affirmations);
 
   // Only nudge when connecting would actually work (the Google env vars are
   // set) and the user hasn't already closed the banner.
@@ -108,7 +111,7 @@ export default async function DashboardPage({
     isGoogleCalendarConfigured() &&
     !cookieStore.has(GOOGLE_BANNER_DISMISSED_COOKIE);
 
-  const affirmationPanel = <AffirmationPanel affirmation={affirmation} />;
+  const affirmationPanel = <AffirmationPanel />;
   const panelComponents: Record<string, React.ReactNode> = {
     affirmation: affirmationPanel,
     projects: <ProjectsPanel />,

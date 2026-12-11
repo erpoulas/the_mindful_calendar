@@ -10,6 +10,7 @@ import {
   AFFIRMATION_LABEL_CLASS,
 } from "./overlays/affirmation-styles";
 import { AuraPhoto } from "./overlays/affirmations-art";
+import { TodayAffirmationText } from "./today-affirmation-text";
 
 type IntentionBreakdown = Awaited<ReturnType<typeof getWeeklyIntentionBreakdown>>;
 type WeeklyReviewStats = Awaited<ReturnType<typeof getWeeklyReviewStats>>;
@@ -74,11 +75,7 @@ function PanelShell({
 // Today's affirmation is a reminder, so it stands out from the other cards:
 // the Affirmations popup's pink aura and berry handwriting, with its orchid
 // tucked over the corner.
-export function AffirmationPanel({
-  affirmation,
-}: {
-  affirmation: { text: string; isOverride: boolean } | null;
-}) {
+export function AffirmationPanel() {
   return (
     <PanelShell panelKey="affirmation" variant="ownCard">
       <Link
@@ -90,13 +87,7 @@ export function AffirmationPanel({
           <AuraPhoto sizes="20rem" blurClassName="blur-[3px]" />
           <div className="relative flex min-h-36 flex-col justify-center gap-2 px-4 pt-5 pb-6">
             <div className={`pr-12 ${AFFIRMATION_LABEL_CLASS}`}>Today</div>
-            <p
-              className={`font-handwritten leading-[1.35] wrap-anywhere ${
-                affirmation ? "text-2xl" : "text-xl opacity-70"
-              }`}
-            >
-              {affirmation ? affirmation.text : "Write one for today"}
-            </p>
+            <TodayAffirmationText />
           </div>
         </div>
         <Image
