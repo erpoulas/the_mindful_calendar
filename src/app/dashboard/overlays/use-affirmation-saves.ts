@@ -1,7 +1,6 @@
 "use client";
 
 import type { QueryClient } from "@tanstack/react-query";
-import type { KeepAffirmationFor } from "@/lib/affirmation-schemas";
 import { AffirmationsStore } from "@/lib/affirmations-store";
 import { api } from "@/lib/api-client";
 import { useStoreSave } from "../use-store-save";
@@ -49,30 +48,18 @@ export function useAffirmationListSaves() {
   };
 }
 
-/** Pinning one in place of the daily pick, and unpinning. */
+/** Choosing today's affirmation (a shuffle or an edit), and pinning or unpinning it. */
 export function useTodayAffirmationSaves() {
-  const pin = useStoreSave({
+  const choose = useStoreSave({
     store: affirmationsStore,
-    send: (pinned: { text: string; keepFor: KeepAffirmationFor }) => api.put("/api/affirmations/today", pinned),
-    show: (store, { text, keepFor }) => {
-      store.pin(text, keepFor);
+    send: (chosen: { text: string; pinned: boolean }) => api.put("/api/affirmations/today", chosen),
+    show: (store, { text, pinned }) => {
+      store.choose(text, pinned);
       return text;
     },
-    failed: (text) => `Couldn't pin “${text}”.`,
+    failed: (text) => `Couldn't save “${text}”.`,
     offerRetry: true,
   });
-  const unpin = useStoreSave({
-    store: affirmationsStore,
-    send: () => api.delete("/api/affirmations/today"),
-    show: (store) => {
-      store.unpin();
-      return "it";
-    },
-    failed: () => "Couldn't unpin it. It's still pinned.",
-  });
 
-  return {
-    pin: (text: string, keepFor: KeepAffirmationFor) => pin.mutate({ text, keepFor }),
-    unpin: () => unpin.mutate(),
-  };
+  return { choose: (text: string, pinned: boolean) => choose.mutate({ text, pinned }) };
 }

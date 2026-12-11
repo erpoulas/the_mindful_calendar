@@ -1,6 +1,5 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
-import type { KeepAffirmationFor } from "./affirmation-schemas";
-import { dailyAffirmationPick, keepAffirmationUntil, pinnedAffirmationLabel } from "./affirmations";
+import { dailyAffirmationPick, isAffirmationPinned, keepAffirmationUntil } from "./affirmations";
 import type { AffirmationsBoard } from "./affirmations-board";
 import { api } from "./api-client";
 import { StoreArea } from "./store-area";
@@ -12,13 +11,13 @@ export const affirmationsQuery = queryOptions({
 });
 
 /**
- * What the big "Today" line shows: the pinned one and how long it lasts,
+ * What the big "Today" line shows: the chosen one and whether it's pinned,
  * else the day's pick, worked out here the same way as on the server, so
  * adding or deleting one changes it at once.
  */
-export function todayAffirmation({ items, pinned, timeZone, userId }: AffirmationsBoard) {
-  if (pinned) return { text: pinned.text, pinnedLabel: pinnedAffirmationLabel(pinned.keepUntil, timeZone) };
-  return { text: dailyAffirmationPick(items, userId, timeZone)?.text ?? null, pinnedLabel: null };
+export function todayAffirmation({ items, chosen, timeZone, userId }: AffirmationsBoard) {
+  if (chosen) return { text: chosen.text, pinned: isAffirmationPinned(chosen.keepUntil, timeZone) };
+  return { text: dailyAffirmationPick(items, userId, timeZone)?.text ?? null, pinned: false };
 }
 
 /** The affirmations in the browser's store; each save shows its change here at once. */
@@ -43,12 +42,9 @@ export class AffirmationsStore extends StoreArea {
     this.change((board) => ({ ...board, items: board.items.filter((item) => item.id !== id) }));
   }
 
-  pin(text: string, keepFor: KeepAffirmationFor) {
-    this.change((board) => ({ ...board, pinned: { text, keepUntil: keepAffirmationUntil(keepFor, board.timeZone) } }));
-  }
-
-  unpin() {
-    this.change((board) => ({ ...board, pinned: null }));
+  /** Shows this one today, or every day while pinned. */
+  choose(text: string, pinned: boolean) {
+    this.change((board) => ({ ...board, chosen: { text, keepUntil: keepAffirmationUntil(pinned, board.timeZone) } }));
   }
 
   private board() {

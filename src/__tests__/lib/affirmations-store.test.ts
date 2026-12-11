@@ -12,7 +12,7 @@ const BOARD: AffirmationsBoard = {
     { id: "a1", text: "I can" },
     { id: "a2", text: "I am enough" },
   ],
-  pinned: null,
+  chosen: null,
   timeZone: "UTC",
   userId: "user-1",
 };
@@ -58,31 +58,35 @@ describe("AffirmationsStore", () => {
     expect(board().items.map((item) => item.id)).toEqual(["a1"]);
   });
 
-  it("pins one for as long as chosen, counted in the user's zone, and unpins", () => {
+  it("chooses one for today, counted in the user's zone, or pins it until unpinned", () => {
     vi.useFakeTimers({ now: new Date("2026-12-10T12:00:00Z") });
     const { store, board } = setUp();
 
-    store.pin("I rest", "week");
-    expect(board().pinned).toEqual({ text: "I rest", keepUntil: new Date("2026-12-16T00:00:00Z") });
+    store.choose("I rest", false);
+    expect(board().chosen).toEqual({ text: "I rest", keepUntil: new Date("2026-12-10T00:00:00Z") });
 
-    store.unpin();
-    expect(board().pinned).toBeNull();
+    store.choose("I rest", true);
+    expect(board().chosen).toEqual({ text: "I rest", keepUntil: null });
     vi.useRealTimers();
   });
 });
 
 describe("todayAffirmation", () => {
-  it("shows the pinned one with how long it lasts, else the day's pick, as the server picks it", () => {
+  it("shows the chosen one and whether it's pinned, else the day's pick, as the server picks it", () => {
     vi.useFakeTimers({ now: new Date("2026-12-10T12:00:00Z") });
 
     expect(todayAffirmation(BOARD)).toEqual({
       text: dailyAffirmationPick(BOARD.items, "user-1", "UTC")?.text,
-      pinnedLabel: null,
+      pinned: false,
     });
-    expect(todayAffirmation({ ...BOARD, items: [] })).toEqual({ text: null, pinnedLabel: null });
-    expect(todayAffirmation({ ...BOARD, pinned: { text: "I rest", keepUntil: new Date("2026-12-16T00:00:00Z") } })).toEqual({
+    expect(todayAffirmation({ ...BOARD, items: [] })).toEqual({ text: null, pinned: false });
+    expect(todayAffirmation({ ...BOARD, chosen: { text: "I rest", keepUntil: new Date("2026-12-10T00:00:00Z") } })).toEqual({
       text: "I rest",
-      pinnedLabel: "Pinned through Dec 16",
+      pinned: false,
+    });
+    expect(todayAffirmation({ ...BOARD, chosen: { text: "I rest", keepUntil: null } })).toEqual({
+      text: "I rest",
+      pinned: true,
     });
     vi.useRealTimers();
   });

@@ -17,7 +17,7 @@ vi.mock("@/lib/api-client", async (importOriginal) => ({
 
 const BOARD: AffirmationsBoard = {
   items: [{ id: "a1", text: "I can" }],
-  pinned: null,
+  chosen: null,
   timeZone: "UTC",
   userId: "user-1",
 };
@@ -72,19 +72,28 @@ describe("useAffirmationListSaves", () => {
 });
 
 describe("useTodayAffirmationSaves", () => {
-  it("pins one at once, and unpins back to the day's pick", async () => {
+  it("pins one at once, and unpins it, keeping it for the rest of today", async () => {
     vi.mocked(api.put).mockResolvedValue({});
     vi.mocked(api.get).mockImplementation(never);
-    vi.mocked(api.delete).mockImplementation(never);
     const { result, board } = setUp(useTodayAffirmationSaves);
 
-    act(() => result.current.pin("I rest", "forever"));
-    await waitFor(() => expect(board().pinned).toEqual({ text: "I rest", keepUntil: null }));
-    expect(api.put).toHaveBeenCalledWith("/api/affirmations/today", { text: "I rest", keepFor: "forever" });
+    act(() => result.current.choose("I rest", true));
+    await waitFor(() => expect(board().chosen).toEqual({ text: "I rest", keepUntil: null }));
+    expect(api.put).toHaveBeenCalledWith("/api/affirmations/today", { text: "I rest", pinned: true });
 
-    act(() => result.current.unpin());
-    await waitFor(() => expect(board().pinned).toBeNull());
+    act(() => result.current.choose("I rest", false));
+    await waitFor(() => expect(board().chosen?.keepUntil).not.toBeNull());
     // Sent once the pin before it is saved.
-    await waitFor(() => expect(api.delete).toHaveBeenCalledWith("/api/affirmations/today"));
+    await waitFor(() => expect(api.put).toHaveBeenCalledWith("/api/affirmations/today", { text: "I rest", pinned: false }));
+  });
+
+  it("says which one couldn't be saved, and puts the old one back", async () => {
+    vi.mocked(api.put).mockRejectedValue(new ApiRequestError(400, "Text is required"));
+    const { result, board } = setUp(useTodayAffirmationSaves);
+
+    act(() => result.current.choose("I rest", true));
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Couldn't save “I rest”.", expect.anything()));
+    expect(board().chosen).toBeNull();
   });
 });

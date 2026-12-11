@@ -9,7 +9,7 @@ import { makeQueryClient } from "@/lib/query-client";
 
 vi.mock("@/app/dashboard/overlays/use-affirmation-saves", () => ({
   useAffirmationListSaves: () => ({ add: vi.fn(), rename: vi.fn(), remove: vi.fn() }),
-  useTodayAffirmationSaves: () => ({ pin: vi.fn(), unpin: vi.fn() }),
+  useTodayAffirmationSaves: () => ({ choose: vi.fn() }),
 }));
 vi.mock("@/lib/api-client", () => ({ api: { get: vi.fn(() => new Promise(() => {})) } }));
 
@@ -18,7 +18,7 @@ const BOARD: AffirmationsBoard = {
     { id: "a1", text: "I can" },
     { id: "a2", text: "I am enough" },
   ],
-  pinned: { text: "I rest", keepUntil: null },
+  chosen: { text: "I rest", keepUntil: null },
   timeZone: "UTC",
   userId: "user-1",
 };
@@ -34,7 +34,7 @@ describe("AffirmationsView", () => {
     renderFromStore(<AffirmationsView />, BOARD);
 
     expect(screen.getByRole("button", { name: "Edit today's affirmation" })).toHaveTextContent("I rest");
-    expect(screen.getByText("Pinned")).toBeInTheDocument();
+    expect(screen.getByRole("switch", { name: "Pin" })).toHaveAttribute("aria-checked", "true");
     expect(screen.getByText("I am enough")).toBeInTheDocument();
   });
 });
@@ -45,7 +45,7 @@ describe("TodayAffirmationText", () => {
     expect(screen.getByText("I rest")).toBeInTheDocument();
     unmount();
 
-    renderFromStore(<TodayAffirmationText />, { ...BOARD, items: [BOARD.items[0]], pinned: null });
+    renderFromStore(<TodayAffirmationText />, { ...BOARD, items: [BOARD.items[0]], chosen: null });
     expect(screen.getByText("I can")).toBeInTheDocument();
   });
 
@@ -54,7 +54,7 @@ describe("TodayAffirmationText", () => {
     expect(container).toHaveTextContent("");
     unmount();
 
-    renderFromStore(<TodayAffirmationText />, { ...BOARD, items: [], pinned: null });
+    renderFromStore(<TodayAffirmationText />, { ...BOARD, items: [], chosen: null });
     expect(screen.getByText("Write one for today")).toBeInTheDocument();
   });
 });

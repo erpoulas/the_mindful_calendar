@@ -2,9 +2,9 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { AffirmationOfTheDay, affirmationTextSize } from "@/app/dashboard/overlays/affirmation-of-the-day";
 
-const { pin, unpin } = vi.hoisted(() => ({ pin: vi.fn(), unpin: vi.fn() }));
+const { choose } = vi.hoisted(() => ({ choose: vi.fn() }));
 vi.mock("@/app/dashboard/overlays/use-affirmation-saves", () => ({
-  useTodayAffirmationSaves: () => ({ pin, unpin }),
+  useTodayAffirmationSaves: () => ({ choose }),
 }));
 
 afterEach(() => {
@@ -17,8 +17,8 @@ const LIST = [
 ];
 
 describe("AffirmationOfTheDay", () => {
-  it("opens an editor with the current text when clicked, kept just for today", () => {
-    render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={LIST} />);
+  it("opens an editor with the current text when clicked", () => {
+    render(<AffirmationOfTheDay text="I am enough" pinned={false} list={LIST} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Edit today's affirmation" }));
 
@@ -26,59 +26,83 @@ describe("AffirmationOfTheDay", () => {
       "value",
       "I am enough",
     );
-    expect(screen.getByRole("radio", { name: "Just today" })).toHaveProperty("checked", true);
   });
 
-  it("pins the edited text for as long as chosen, and closes the editor at once", () => {
-    render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={LIST} />);
+  it("saves the edited text as today's, and closes the editor at once", () => {
+    render(<AffirmationOfTheDay text="I am enough" pinned={false} list={LIST} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit today's affirmation" }));
 
     fireEvent.change(screen.getByRole("textbox", { name: "Today's affirmation" }), {
       target: { value: "I can rest" },
     });
-    fireEvent.click(screen.getByRole("radio", { name: "For a week" }));
     fireEvent.click(screen.getByRole("button", { name: "Save" }));
 
-    expect(pin).toHaveBeenCalledWith("I can rest", "week");
+    expect(choose).toHaveBeenCalledWith("I can rest", false);
     expect(screen.queryByRole("textbox")).toBeNull();
   });
 
+  it("keeps an edited one pinned when it was pinned", () => {
+    render(<AffirmationOfTheDay text="I am enough" pinned list={LIST} />);
+    fireEvent.click(screen.getByRole("button", { name: "Edit today's affirmation" }));
+
+    fireEvent.change(screen.getByRole("textbox", { name: "Today's affirmation" }), {
+      target: { value: "I can rest" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+
+    expect(choose).toHaveBeenCalledWith("I can rest", true);
+  });
+
   it("Escape closes the editor without saving", () => {
-    render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={LIST} />);
+    render(<AffirmationOfTheDay text="I am enough" pinned={false} list={LIST} />);
     fireEvent.click(screen.getByRole("button", { name: "Edit today's affirmation" }));
 
     fireEvent.keyDown(screen.getByRole("textbox"), { key: "Escape" });
 
     expect(screen.queryByRole("textbox")).toBeNull();
-    expect(pin).not.toHaveBeenCalled();
+    expect(choose).not.toHaveBeenCalled();
   });
 
-  it("shows how long a pinned affirmation lasts, with a way to unpin it", () => {
-    render(<AffirmationOfTheDay text="I am enough" pinnedLabel="Pinned through Dec 3" list={LIST} />);
+  it("has a Pin switch that shows whether it's pinned", () => {
+    const { rerender } = render(<AffirmationOfTheDay text="I am enough" pinned={false} list={LIST} />);
+    expect(screen.getByRole("switch", { name: "Pin" })).toHaveAttribute("aria-checked", "false");
 
-    expect(screen.getByText("Pinned through Dec 3")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Unpin" })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Show a different one" })).toBeNull();
+    rerender(<AffirmationOfTheDay text="I am enough" pinned list={LIST} />);
+    expect(screen.getByRole("switch", { name: "Pin" })).toHaveAttribute("aria-checked", "true");
   });
 
-  it("unpins, going back to the daily pick", () => {
-    render(<AffirmationOfTheDay text="I am enough" pinnedLabel="Pinned through Dec 3" list={LIST} />);
+  it("pins the one showing, and unpins it", () => {
+    const { rerender } = render(<AffirmationOfTheDay text="I am enough" pinned={false} list={LIST} />);
+    fireEvent.click(screen.getByRole("switch", { name: "Pin" }));
+    expect(choose).toHaveBeenLastCalledWith("I am enough", true);
 
-    fireEvent.click(screen.getByRole("button", { name: "Unpin" }));
-
-    expect(unpin).toHaveBeenCalled();
+    rerender(<AffirmationOfTheDay text="I am enough" pinned list={LIST} />);
+    fireEvent.click(screen.getByRole("switch", { name: "Pin" }));
+    expect(choose).toHaveBeenLastCalledWith("I am enough", false);
   });
 
-  it("shuffles to a different one from the list on the spot", () => {
-    render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={LIST} />);
+  it("has nothing to pin before there's an affirmation", () => {
+    render(<AffirmationOfTheDay text={null} pinned={false} list={[]} />);
+
+    expect(screen.queryByRole("switch", { name: "Pin" })).toBeNull();
+  });
+
+  it("shuffles to a different one from the list, saved as today's", () => {
+    render(<AffirmationOfTheDay text="I am enough" pinned={false} list={LIST} />);
 
     fireEvent.click(screen.getByRole("button", { name: "Show a different one" }));
 
-    expect(screen.getByRole("button", { name: "Edit today's affirmation" }).textContent).toBe("I can rest");
+    expect(choose).toHaveBeenCalledWith("I can rest", false);
+  });
+
+  it("doesn't shuffle away a pinned one", () => {
+    render(<AffirmationOfTheDay text="I am enough" pinned list={LIST} />);
+
+    expect(screen.queryByRole("button", { name: "Show a different one" })).toBeNull();
   });
 
   it("has nothing to shuffle to with a one-item list", () => {
-    render(<AffirmationOfTheDay text="I am enough" pinnedLabel={null} list={[LIST[0]]} />);
+    render(<AffirmationOfTheDay text="I am enough" pinned={false} list={[LIST[0]]} />);
 
     expect(screen.queryByRole("button", { name: "Show a different one" })).toBeNull();
   });

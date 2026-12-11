@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Pin, Shuffle, X } from "lucide-react";
-import { KEEP_AFFIRMATION_FOR, KEEP_AFFIRMATION_LABELS, SetTodayAffirmationSchema } from "@/lib/affirmation-schemas";
+import { Check, Shuffle, X } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { SetTodayAffirmationSchema } from "@/lib/affirmation-schemas";
 import { pickAnother } from "./dopamine-menu-list";
 import { AFFIRMATION_GLASS_CLASS, AFFIRMATION_LABEL_CLASS } from "./affirmation-styles";
 import { useTodayAffirmationSaves } from "./use-affirmation-saves";
@@ -29,40 +30,38 @@ export function affirmationTextSize(text: string | null) {
 }
 
 /**
- * Today's affirmation, big, at the top of the Affirmations card. Click it to
- * rewrite it in place and pick how long to keep it (small chips under the
- * box); until then the day's pick from the list shows, and the shuffle icon
- * picks another on the spot, never the one already showing. A kept one is
- * "pinned", and Unpin goes back to daily picks early.
+ * Today's affirmation, big, at the top of the Affirmations card: the day's
+ * pick from the list, or one chosen for today by shuffling or rewriting it
+ * in place. The Pin switch keeps whatever is showing, every day, until it's
+ * switched off.
  */
 export function AffirmationOfTheDay({
   text,
-  pinnedLabel,
+  pinned,
   list,
 }: {
   /** null when there's nothing to show yet. */
   text: string | null;
-  /** Set only while a chosen affirmation is kept, e.g. "Pinned through Dec 3". */
-  pinnedLabel: string | null;
+  pinned: boolean;
   /** The user's list, for the shuffle. */
   list: Affirmation[];
 }) {
   const [editing, setEditing] = useState(false);
-  const [shownText, setShownText] = useState(text);
-  const { pin, unpin } = useTodayAffirmationSaves();
+  const { choose } = useTodayAffirmationSaves();
 
   // Shows at once and saves in the background (useTodayAffirmationSaves).
   function save(formData: FormData) {
-    const checked = SetTodayAffirmationSchema.safeParse({ text: formData.get("text"), keepFor: formData.get("keepFor") });
-    if (checked.success) pin(checked.data.text, checked.data.keepFor);
+    const checked = SetTodayAffirmationSchema.safeParse({ text: formData.get("text"), pinned });
+    if (checked.success) choose(checked.data.text, pinned);
     setEditing(false);
   }
 
   function shuffle() {
-    const shownId = list.find((affirmation) => affirmation.text === shownText)?.id ?? null;
-    setShownText(pickAnother(list, shownId)?.text ?? shownText);
+    const shownId = list.find((affirmation) => affirmation.text === text)?.id ?? null;
+    const next = pickAnother(list, shownId);
+    if (next) choose(next.text, false);
   }
-  const canShuffle = list.some((affirmation) => affirmation.text !== shownText);
+  const canShuffle = !pinned && list.some((affirmation) => affirmation.text !== text);
 
   if (editing) {
     return (
@@ -71,7 +70,7 @@ export function AffirmationOfTheDay({
         <textarea
           name="text"
           aria-label="Today's affirmation"
-          defaultValue={shownText ?? ""}
+          defaultValue={text ?? ""}
           placeholder="Today, I..."
           required
           autoFocus
@@ -87,26 +86,8 @@ export function AffirmationOfTheDay({
               setEditing(false);
             }
           }}
-          className={`field-sizing-content w-full resize-none rounded-2xl bg-white/55 px-3 py-3 outline-none placeholder:text-current/40 focus-visible:ring-2 focus-visible:ring-current/30 ${affirmationTextClass} ${affirmationTextSize(shownText)}`}
+          className={`field-sizing-content w-full resize-none rounded-2xl bg-white/55 px-3 py-3 outline-none placeholder:text-current/40 focus-visible:ring-2 focus-visible:ring-current/30 ${affirmationTextClass} ${affirmationTextSize(text)}`}
         />
-        <fieldset className="flex flex-wrap justify-center gap-1.5 text-xs font-medium">
-          <legend className="sr-only">Keep it</legend>
-          {KEEP_AFFIRMATION_FOR.map((choice) => (
-            <label
-              key={choice}
-              className="cursor-pointer rounded-full bg-white/45 px-3 py-1 ring-1 ring-white/80 transition hover:bg-white/75 has-checked:bg-[#6e1f45] has-checked:text-white has-checked:ring-[#6e1f45] has-focus-visible:ring-2 has-focus-visible:ring-current/40"
-            >
-              <input
-                type="radio"
-                name="keepFor"
-                value={choice}
-                defaultChecked={choice === "today"}
-                className="sr-only"
-              />
-              {KEEP_AFFIRMATION_LABELS[choice]}
-            </label>
-          ))}
-        </fieldset>
         <div className="flex gap-2">
           <button
             type="button"
@@ -140,39 +121,32 @@ export function AffirmationOfTheDay({
         onClick={() => setEditing(true)}
         aria-label="Edit today's affirmation"
         title="Click to rewrite it"
-        className={`w-full cursor-text rounded-2xl px-3 py-3 wrap-anywhere transition hover:bg-white/35 ${affirmationTextClass} ${affirmationTextSize(shownText)} ${shownText ? "" : "opacity-55"}`}
+        className={`w-full cursor-text rounded-2xl px-3 py-3 wrap-anywhere transition hover:bg-white/35 ${affirmationTextClass} ${affirmationTextSize(text)} ${text ? "" : "opacity-55"}`}
       >
-        {shownText ?? "Write one for today"}
+        {text ?? "Write one for today"}
       </button>
-      {/* Always this tall, so shuffling or keeping one doesn't make the card jump. */}
-      <div className="flex min-h-7 items-center justify-center">
-        {pinnedLabel ? (
-          <div className="flex items-center gap-2 text-xs font-medium">
-            <span className="flex items-center gap-1 opacity-80">
-              <Pin className="size-3.5" aria-hidden />
-              {pinnedLabel}
-            </span>
-            <button
-              type="button"
-              onClick={unpin}
-              title="Go back to a daily pick from your list"
-              className="rounded-full bg-white/45 px-2.5 py-0.5 ring-1 ring-white/80 transition hover:bg-white/75"
-            >
-              Unpin
-            </button>
-          </div>
-        ) : (
-          canShuffle && (
-            <button
-              type="button"
-              onClick={shuffle}
-              aria-label="Show a different one"
-              title="Show a different one"
-              className={quietIconClass}
-            >
-              <Shuffle className="size-4" aria-hidden />
-            </button>
-          )
+      {/* Always this tall, so pinning one doesn't make the card jump. */}
+      <div className="flex min-h-7 items-center justify-center gap-5">
+        {canShuffle && (
+          <button
+            type="button"
+            onClick={shuffle}
+            aria-label="Show a different one"
+            title="Show a different one"
+            className={quietIconClass}
+          >
+            <Shuffle className="size-4" aria-hidden />
+          </button>
+        )}
+        {text && (
+          <label className="flex cursor-pointer items-center gap-2 text-xs font-medium">
+            <Switch
+              checked={pinned}
+              onCheckedChange={(on) => choose(text, on)}
+              className="bg-current/25 data-checked:bg-[#6e1f45]"
+            />
+            Pin
+          </label>
         )}
       </div>
     </section>

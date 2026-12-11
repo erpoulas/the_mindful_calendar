@@ -1,25 +1,16 @@
 import { SetTodayAffirmationSchema } from "@/lib/affirmation-schemas";
-import { clearTodayAffirmation, keepAffirmationUntil, setTodayAffirmation } from "@/lib/affirmations";
+import { keepAffirmationUntil, setTodayAffirmation } from "@/lib/affirmations";
 import { apiRoute } from "@/lib/api-route";
 import { db } from "@/lib/db";
 import { storedTimezone } from "@/lib/stored-reads";
 
-/** Pins an affirmation in place of the daily pick, for as long as chosen. */
+/** Shows an affirmation in place of the daily pick: just today, or every day while pinned. */
 export const PUT = apiRoute({
   input: SetTodayAffirmationSchema,
   forgets: ["affirmations"],
-  handle: async ({ userId, input: { text, keepFor } }) => {
-    const keepUntil = keepAffirmationUntil(keepFor, await storedTimezone(userId));
+  handle: async ({ userId, input: { text, pinned } }) => {
+    const keepUntil = keepAffirmationUntil(pinned, await storedTimezone(userId));
     await setTodayAffirmation(db, { userId, text, keepUntil });
     return { text, keepUntil };
-  },
-});
-
-/** Unpins, going back to the daily pick. */
-export const DELETE = apiRoute({
-  forgets: ["affirmations"],
-  handle: async ({ userId }) => {
-    await clearTodayAffirmation(db, userId);
-    return null;
   },
 });

@@ -5,12 +5,12 @@ import {
   clearTodayAffirmation,
   dailyAffirmationPick,
   deleteAffirmation,
-  getPinnedAffirmation,
+  getChosenAffirmation,
   getRandomAffirmation,
   getTodayAffirmation,
   keepAffirmationUntil,
   listAffirmations,
-  pinnedAffirmationLabel,
+  isAffirmationPinned,
   setTodayAffirmation,
   updateAffirmationText,
 } from "@/lib/affirmations";
@@ -271,17 +271,17 @@ describe("setTodayAffirmation / getTodayAffirmation", () => {
   });
 });
 
-describe("getPinnedAffirmation", () => {
-  it("gives the pinned one through its last day, and nothing after", async () => {
+describe("getChosenAffirmation", () => {
+  it("gives the chosen one through its last day, and nothing after", async () => {
     await withRollback(async (tx) => {
       const lastDay = new Date("2026-12-10T00:00:00Z");
       await setTodayAffirmation(tx, { userId: "test-user-1", text: "I can rest", keepUntil: lastDay });
 
-      expect(await getPinnedAffirmation(tx, "test-user-1", "UTC", new Date("2026-12-10T22:00:00Z"))).toEqual({
+      expect(await getChosenAffirmation(tx, "test-user-1", "UTC", new Date("2026-12-10T22:00:00Z"))).toEqual({
         text: "I can rest",
         keepUntil: lastDay,
       });
-      expect(await getPinnedAffirmation(tx, "test-user-1", "UTC", new Date("2026-12-11T01:00:00Z"))).toBeNull();
+      expect(await getChosenAffirmation(tx, "test-user-1", "UTC", new Date("2026-12-11T01:00:00Z"))).toBeNull();
     });
   });
 });
@@ -329,45 +329,27 @@ describe("clearTodayAffirmation", () => {
 describe("keepAffirmationUntil", () => {
   const now = new Date("2026-11-19T03:00:00Z"); // 10pm Nov 18 in New York
 
-  it("ends today for 'today', counting the day in the user's time zone", () => {
-    expect(keepAffirmationUntil("today", "America/New_York", now)).toEqual(
-      new Date("2026-11-18T00:00:00Z"),
-    );
+  it("ends today for one that isn't pinned, counting the day in the user's time zone", () => {
+    expect(keepAffirmationUntil(false, "America/New_York", now)).toEqual(new Date("2026-11-18T00:00:00Z"));
   });
 
-  it("covers seven days, today included, for 'week'", () => {
-    expect(keepAffirmationUntil("week", "America/New_York", now)).toEqual(
-      new Date("2026-11-24T00:00:00Z"),
-    );
-  });
-
-  it("ends the day before the same date next month for 'month'", () => {
-    expect(keepAffirmationUntil("month", "America/New_York", now)).toEqual(
-      new Date("2026-12-17T00:00:00Z"),
-    );
-  });
-
-  it("has no end date for 'forever'", () => {
-    expect(keepAffirmationUntil("forever", "America/New_York", now)).toBeNull();
+  it("has no end date for a pinned one", () => {
+    expect(keepAffirmationUntil(true, "America/New_York", now)).toBeNull();
   });
 });
 
-describe("pinnedAffirmationLabel", () => {
+describe("isAffirmationPinned", () => {
   const now = new Date("2026-11-19T03:00:00Z"); // 10pm Nov 18 in New York
 
-  it("says 'for today' when the pin ends today in the user's time zone", () => {
-    expect(
-      pinnedAffirmationLabel(new Date("2026-11-18T00:00:00Z"), "America/New_York", now),
-    ).toBe("Pinned for today");
+  it("is pinned with no end date", () => {
+    expect(isAffirmationPinned(null, "America/New_York", now)).toBe(true);
   });
 
-  it("names the last day of a longer pin", () => {
-    expect(
-      pinnedAffirmationLabel(new Date("2026-11-24T00:00:00Z"), "America/New_York", now),
-    ).toBe("Pinned through Nov 24");
+  it("isn't when it's only today's, in the user's time zone", () => {
+    expect(isAffirmationPinned(new Date("2026-11-18T00:00:00Z"), "America/New_York", now)).toBe(false);
   });
 
-  it("is just 'Pinned' with no end date", () => {
-    expect(pinnedAffirmationLabel(null, "America/New_York", now)).toBe("Pinned");
+  it("counts an older week or month keep as pinned until its last day", () => {
+    expect(isAffirmationPinned(new Date("2026-11-24T00:00:00Z"), "America/New_York", now)).toBe(true);
   });
 });

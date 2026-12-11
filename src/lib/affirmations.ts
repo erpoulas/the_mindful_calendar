@@ -1,5 +1,4 @@
 import type { DbClient } from "./db";
-import type { KeepAffirmationFor } from "./affirmation-schemas";
 import { toWallClockDate } from "./wall-clock";
 
 /**
@@ -81,29 +80,18 @@ function todayIn(timeZone: string, now: Date) {
   );
 }
 
-/** How long a kept affirmation stays, e.g. "Pinned through Nov 24". keepUntil is its last day. */
-export function pinnedAffirmationLabel(keepUntil: Date | null, timeZone: string, now = new Date()) {
-  if (!keepUntil) return "Pinned";
-  if (keepUntil.getTime() === todayIn(timeZone, now).getTime()) return "Pinned for today";
-  // Stored as midnight UTC, so read the day in UTC.
-  const day = keepUntil.toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-  return `Pinned through ${day}`;
+/**
+ * Whether a chosen affirmation is pinned: kept with no end, or (from before
+ * the Pin switch) kept for a week or month that hasn't ended yet. One
+ * chosen just for today isn't. keepUntil is its last day.
+ */
+export function isAffirmationPinned(keepUntil: Date | null, timeZone: string, now = new Date()) {
+  return keepUntil === null || keepUntil > todayIn(timeZone, now);
 }
 
-/** The last day an affirmation kept for `choice` shows; null keeps it until changed. */
-export function keepAffirmationUntil(
-  choice: KeepAffirmationFor,
-  timeZone: string,
-  now = new Date(),
-): Date | null {
-  const lastDay = todayIn(timeZone, now);
-  if (choice === "forever") return null;
-  if (choice === "week") lastDay.setUTCDate(lastDay.getUTCDate() + 6);
-  if (choice === "month") {
-    lastDay.setUTCMonth(lastDay.getUTCMonth() + 1);
-    lastDay.setUTCDate(lastDay.getUTCDate() - 1);
-  }
-  return lastDay;
+/** The last day a chosen affirmation shows: none while pinned, else today. */
+export function keepAffirmationUntil(pinned: boolean, timeZone: string, now = new Date()): Date | null {
+  return pinned ? null : todayIn(timeZone, now);
 }
 
 /** A quick, steady number from text (FNV-1a), so the same day gives the same pick. */
@@ -136,16 +124,16 @@ export function dailyAffirmationPick<Affirmation extends { id: string }>(
 /** The big one at the top of the card: pinned (isOverride) or today's pick from the list. */
 export type TodayAffirmation = { text: string; isOverride: boolean; keepUntil: Date | null };
 
-/** The pinned affirmation while its time lasts (keepUntil is its last day; null: until changed). */
-export async function getPinnedAffirmation(
+/** The chosen affirmation while its time lasts (keepUntil is its last day; null: until unpinned). */
+export async function getChosenAffirmation(
   client: DbClient,
   userId: string,
   timeZone = "UTC",
   now = new Date(),
 ): Promise<{ text: string; keepUntil: Date | null } | null> {
-  const pinned = await client.todayAffirmation.findUnique({ where: { userId } });
-  if (!pinned || (pinned.keepUntil !== null && pinned.keepUntil < todayIn(timeZone, now))) return null;
-  return { text: pinned.text, keepUntil: pinned.keepUntil };
+  const chosen = await client.todayAffirmation.findUnique({ where: { userId } });
+  if (!chosen || (chosen.keepUntil !== null && chosen.keepUntil < todayIn(timeZone, now))) return null;
+  return { text: chosen.text, keepUntil: chosen.keepUntil };
 }
 
 export async function getTodayAffirmation(
@@ -154,8 +142,8 @@ export async function getTodayAffirmation(
   timeZone = "UTC",
   now = new Date(),
 ): Promise<TodayAffirmation | null> {
-  const pinned = await getPinnedAffirmation(client, userId, timeZone, now);
-  if (pinned) return { ...pinned, isOverride: true };
+  const chosen = await getChosenAffirmation(client, userId, timeZone, now);
+  if (chosen) return { ...chosen, isOverride: true };
 
   const affirmations = await client.affirmation.findMany({ where: { userId } });
   const picked = dailyAffirmationPick(affirmations, userId, timeZone, now);

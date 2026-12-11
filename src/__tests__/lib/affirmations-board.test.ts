@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { getPinnedAffirmation } from "@/lib/affirmations";
+import { getChosenAffirmation } from "@/lib/affirmations";
 import { readAffirmationsBoard } from "@/lib/affirmations-board";
 import { storedTimezone } from "@/lib/stored-reads";
 
@@ -10,7 +10,7 @@ vi.mock("@/lib/stored-reads", () => ({
 }));
 vi.mock("@/lib/affirmations", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/affirmations")>()),
-  getPinnedAffirmation: vi.fn(async () => null),
+  getChosenAffirmation: vi.fn(async () => null),
 }));
 
 afterEach(() => {
@@ -18,20 +18,20 @@ afterEach(() => {
 });
 
 describe("readAffirmationsBoard", () => {
-  it("gives the list, what's pinned, and what today's pick is worked out from", async () => {
+  it("gives the list, what's chosen for today, and what today's pick is worked out from", async () => {
     expect(await readAffirmationsBoard("user-1")).toEqual({
       items: [{ id: "a1", text: "I can" }],
-      pinned: null,
+      chosen: null,
       timeZone: "America/Denver",
       userId: "user-1",
     });
-    expect(getPinnedAffirmation).toHaveBeenCalledWith({}, "user-1", "America/Denver");
+    expect(getChosenAffirmation).toHaveBeenCalledWith({}, "user-1", "America/Denver");
   });
 
   it("uses a zone already looked up, without looking it up again", async () => {
     await readAffirmationsBoard("user-1", "Asia/Tokyo");
 
     expect(storedTimezone).not.toHaveBeenCalled();
-    expect(getPinnedAffirmation).toHaveBeenCalledWith({}, "user-1", "Asia/Tokyo");
+    expect(getChosenAffirmation).toHaveBeenCalledWith({}, "user-1", "Asia/Tokyo");
   });
 });

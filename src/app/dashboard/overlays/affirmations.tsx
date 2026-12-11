@@ -15,13 +15,7 @@ export function AffirmationsView() {
 
   return (
     <div className="flex flex-col gap-6 [@media(max-height:760px)]:gap-3">
-      <AffirmationOfTheDay
-        // A fresh one after a save, so it shows the new text, not the old shuffle.
-        key={today.text ?? ""}
-        text={today.text}
-        pinnedLabel={today.pinnedLabel}
-        list={board.items}
-      />
+      <AffirmationOfTheDay text={today.text} pinned={today.pinned} list={board.items} />
 
       {/* Grows with the list; the whole card scrolls to reach the end. */}
       <section
