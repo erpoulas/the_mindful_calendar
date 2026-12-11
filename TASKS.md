@@ -179,7 +179,7 @@ Sections follow the build order in [project-summary.md](./project-summary.md).
 
 ## Instant app (browser data store, background saves)
 Make every screen show up at once and save in the background, like Google Calendar. The design and the reasons are in project-summary.md, "Instant app plan". Do these in order; the popup tasks can run in parallel once the groundwork is done.
-- [ ] Dopamine menu popup on the browser store, saving in the background (requested 2026-12-09)
+- [ ] Dopamine menu popup on the browser store, saving in the background (requested 2026-12-09) (claimed: agent-3, 2026-12-10)
 - [ ] Journals popup on the browser store, saving in the background (requested 2026-12-09)
 - [ ] Project Tracker popup on the browser store, saving in the background (requested 2026-12-09)
 - [ ] Intentions popup on the browser store, saving in the background (requested 2026-12-09)
