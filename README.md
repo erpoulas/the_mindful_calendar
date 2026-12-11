@@ -42,7 +42,7 @@ This also runs `prisma generate` (the `postinstall` script), which builds the Pr
    - **Direct connection** (port `5432`): used for running migrations
    - **Transaction pooler** (port `6543`): used by the running app and the tests, since serverless deployments open many short-lived connections and the pooler shares a small pool across them
 4. Under **Project Settings > Data API**, copy the **Project URL** and **publishable key**, used for sign-in.
-5. Under **Authentication > URL Configuration > Redirect URLs**, add `http://localhost:3000/auth/confirm` so password-reset emails link back to the app. On the live site, add its own address too (for example `https://www.mindfulplanner.app/auth/confirm`), and set **Site URL** and the live `NEXT_PUBLIC_SITE_URL` to that site.
+5. Under **Authentication > URL Configuration > Redirect URLs**, add `http://localhost:3000/auth/confirm` so password-reset emails link back to the app. On the live site, add its own address too (for example `https://www.mindfulplanner.app/auth/confirm`), and set **Site URL** to that site. If an address isn't on this list, Supabase sends the link to the Site URL instead, which just shows the login page.
 6. Optional, and only possible once custom SMTP is set up (Supabase won't let you edit email templates without it): under **Authentication > Emails > Reset Password**, change the link in the message to:
    ```
    {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password
@@ -63,7 +63,6 @@ cp .env.example .env
 | `DATABASE_URL_POOLED` | Supabase transaction pooler (the app and tests) |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase Project URL |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase publishable key |
-| `NEXT_PUBLIC_SITE_URL` | This app's own URL, used to build password-reset links (`http://localhost:3000` locally) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` | Optional. Google OAuth client for Calendar sync (see below) |
 | `GOOGLE_PLACES_API_KEY` | Optional. Suggests real places in the event form's Location field (see below) |
 

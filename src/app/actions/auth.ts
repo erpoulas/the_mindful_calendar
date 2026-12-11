@@ -1,5 +1,6 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import {
@@ -155,9 +156,12 @@ export async function requestPasswordResetAction(
     return { errors: z.flattenError(validated.error).fieldErrors };
   }
 
+  // Back to the site that asked (the browser sends its address with the
+  // form), so it needs no setting and works locally and live alike.
+  const origin = (await headers()).get("origin");
   const supabase = await createClient();
   await supabase.auth.resetPasswordForEmail(validated.data.email, {
-    redirectTo: `${process.env.NEXT_PUBLIC_SITE_URL}/auth/confirm?next=/reset-password`,
+    redirectTo: `${origin}/auth/confirm?next=/reset-password`,
   });
 
   // Always report success, whether or not that email has an account —
