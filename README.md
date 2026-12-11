@@ -43,11 +43,11 @@ This also runs `prisma generate` (the `postinstall` script), which builds the Pr
    - **Transaction pooler** (port `6543`): used by the running app and the tests, since serverless deployments open many short-lived connections and the pooler shares a small pool across them
 4. Under **Project Settings > Data API**, copy the **Project URL** and **publishable key**, used for sign-in.
 5. Under **Authentication > URL Configuration > Redirect URLs**, add `http://localhost:3000/auth/confirm` so password-reset emails link back to the app. On the live site, add its own address too (for example `https://www.mindfulplanner.app/auth/confirm`), and set **Site URL** and the live `NEXT_PUBLIC_SITE_URL` to that site.
-6. Under **Authentication > Emails > Reset Password**, change the link in the message to:
+6. Optional, and only possible once custom SMTP is set up (Supabase won't let you edit email templates without it): under **Authentication > Emails > Reset Password**, change the link in the message to:
    ```
    {{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/reset-password
    ```
-   The default link only works when it's opened in the same browser that asked for it; this one works anywhere, such as on your phone.
+   The default link works too, but only when it's opened in the same browser that asked for it; this one works anywhere, such as on your phone.
 
 ### 3. Configure environment variables
 
