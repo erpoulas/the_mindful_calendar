@@ -1,14 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import { use, useActionState } from "react";
 import Link from "next/link";
 import { requestPasswordResetAction } from "@/app/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-export default function ForgotPasswordPage() {
+export default function ForgotPasswordPage({ searchParams }: PageProps<"/forgot-password">) {
   const [state, action, pending] = useActionState(requestPasswordResetAction, undefined);
+  // Set by /auth/confirm when an emailed reset link didn't work.
+  const linkFailed = use(searchParams).error === "invalid-link";
 
   return (
     <div className="flex min-h-screen items-center justify-center p-6">
@@ -17,6 +19,11 @@ export default function ForgotPasswordPage() {
         <p className="text-sm text-zinc-600">
           Enter your email and we&apos;ll send you a link to set a new password.
         </p>
+        {linkFailed && !state?.message && (
+          <p className="text-sm text-red-600">
+            That reset link didn&apos;t work. It may have expired or already been used, so send yourself a new one.
+          </p>
+        )}
 
         <div className="flex flex-col gap-1.5">
           <Label htmlFor="email">Email</Label>
