@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { Minus } from "lucide-react";
 import type { getWeeklyIntentionBreakdown, getWeeklyReviewStats } from "@/lib/dashboard";
 import { togglePanelVisibilityAction } from "@/app/actions/dashboard";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
@@ -48,16 +49,21 @@ function PanelShell({
 }) {
   return (
     <div className={variant === "card" ? "relative rounded border p-3" : "relative"}>
+      {/* Like rearranging apps on an iPhone: a small minus badge on the
+          top-left corner, inside a see-through 44px tap area. */}
       <form
         action={togglePanelVisibilityAction.bind(null, panelKey)}
-        className="absolute top-2 right-2 z-20 hidden group-data-[customizing=true]:block"
+        className="absolute -top-5 -left-5 z-20 hidden group-data-[customizing=true]:block"
       >
         <button
           type="submit"
           aria-label="Hide this panel"
-          className="text-base text-muted-foreground hover:text-foreground"
+          title="Hide this panel"
+          className="group/hide flex size-11 items-center justify-center"
         >
-          ✕
+          <span className="flex size-5 items-center justify-center rounded-full bg-neutral-500/70 text-white shadow-sm backdrop-blur-sm transition-colors group-hover/hide:bg-neutral-600/80">
+            <Minus className="size-3.5" strokeWidth={3} aria-hidden />
+          </span>
         </button>
       </form>
       {children}
