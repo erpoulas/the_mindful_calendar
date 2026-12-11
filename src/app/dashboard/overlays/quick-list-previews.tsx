@@ -1,6 +1,8 @@
-import Link from "next/link";
+"use client";
+
 import { Plus } from "lucide-react";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
+import { BrowserLink } from "../browser-link";
 import { NewNameButton } from "./new-name-button";
 
 // One ruled line (see PanelArt's ruledLines); the list is nudged down like
@@ -13,7 +15,7 @@ type ListPreview = {
   items: { id: string; text: string; done: boolean }[];
 };
 
-/** The "More" page: "+ New list", then every list given, each with its first items. */
+/** The "More" page: "+ New list", then every list given, each with its first two items. */
 export function QuickListPreviews({
   lists,
   createAction,
@@ -36,16 +38,15 @@ export function QuickListPreviews({
       </li>
       {lists.map((list) => (
         <li key={list.id}>
-          <Link
+          <BrowserLink
             href={dashboardRoutes.quickLists(list.id)}
-            prefetch
             className="block rounded-md transition hover:bg-white/50 active:bg-white/70"
           >
             <span className={`${LINE_CLASSES} font-semibold`}>{list.name}</span>
             {list.items.length === 0 ? (
               <span className={`${LINE_CLASSES} pl-4 text-muted-foreground italic`}>No items yet</span>
             ) : (
-              list.items.map((item) => (
+              list.items.slice(0, 2).map((item) => (
                 <span
                   key={item.id}
                   className={`${LINE_CLASSES} pl-4 text-muted-foreground ${item.done ? "line-through" : ""}`}
@@ -54,7 +55,7 @@ export function QuickListPreviews({
                 </span>
               ))
             )}
-          </Link>
+          </BrowserLink>
         </li>
       ))}
     </ul>

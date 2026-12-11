@@ -1,5 +1,8 @@
+"use client";
+
 import Link from "next/link";
 import { Plus } from "lucide-react";
+import { BrowserLink } from "../browser-link";
 import { NewNameButton } from "./new-name-button";
 import { pillTabClassName, pillTabsClassName } from "./photo-page-styles";
 
@@ -18,6 +21,11 @@ const FIT_TABS_CLASSES =
 const FIT_TAB_CLASSES =
   "h-[calc(var(--paper-line,2.25rem)-6px)] min-w-0 py-0! whitespace-nowrap text-[length:calc(var(--paper-text,15px)*0.93)]!";
 
+/** Loads its page while the popup is open, so switching to it is instant. */
+function PrefetchedLink(props: { href: string } & Omit<React.ComponentProps<typeof Link>, "href">) {
+  return <Link prefetch {...props} />;
+}
+
 export function NameTabs({
   label,
   noun,
@@ -26,6 +34,7 @@ export function NameTabs({
   hrefFor,
   createAction,
   moreHref,
+  browserLinks = false,
 }: {
   /** The tab bar's label for screen readers, e.g. "Lists". */
   label: string;
@@ -37,29 +46,30 @@ export function NameTabs({
   createAction: (formData: FormData) => Promise<void>;
   /** Where the "More" pill goes, when some aren't shown as tabs. */
   moreHref?: string;
+  /** Switch in the browser alone (BrowserLink), for a popup drawn from the browser's store. */
+  browserLinks?: boolean;
 }) {
   if (items.length === 0) return null;
+  const TabLink = browserLinks ? BrowserLink : PrefetchedLink;
 
   return (
     <nav aria-label={label} className={`${pillTabsClassName} ${FIT_TABS_CLASSES}`}>
       {items.map((item) => (
-        <Link
+        <TabLink
           key={item.id}
           href={hrefFor(item.id)}
-          // Loads each tab while the popup is open, so switching is instant.
-          prefetch
           title={item.name}
           aria-current={item.id === activeId ? "page" : undefined}
           className={`${pillTabClassName(item.id === activeId)} ${FIT_TAB_CLASSES}`}
         >
           {/* Long names end in "…"; hovering shows the whole name. */}
           <span className="max-w-[10rem] truncate">{item.name}</span>
-        </Link>
+        </TabLink>
       ))}
       {moreHref && (
-        <Link href={moreHref} prefetch className={`${pillTabClassName(false)} ${FIT_TAB_CLASSES}`}>
+        <TabLink href={moreHref} className={`${pillTabClassName(false)} ${FIT_TAB_CLASSES}`}>
           More
-        </Link>
+        </TabLink>
       )}
       <NewNameButton
         noun={noun}

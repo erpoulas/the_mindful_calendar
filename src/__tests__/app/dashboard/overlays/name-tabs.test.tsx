@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { NameTabs } from "@/app/dashboard/overlays/name-tabs";
 
 const LISTS = [
@@ -7,7 +7,7 @@ const LISTS = [
   { id: "q2", name: "Packing" },
 ];
 
-function renderTabs(moreHref?: string) {
+function renderTabs(moreHref?: string, browserLinks = false) {
   render(
     <NameTabs
       label="Lists"
@@ -17,11 +17,26 @@ function renderTabs(moreHref?: string) {
       hrefFor={(id) => `/dashboard/quick-lists?id=${id}`}
       createAction={async () => {}}
       moreHref={moreHref}
+      browserLinks={browserLinks}
     />,
   );
 }
 
 describe("NameTabs", () => {
+  it("can switch tabs in the browser alone, when everything is in its store", () => {
+    const pushState = vi.spyOn(window.history, "pushState");
+    renderTabs("/dashboard/quick-lists?view=all", true);
+
+    fireEvent.click(screen.getByRole("link", { name: "Groceries" }));
+    fireEvent.click(screen.getByRole("link", { name: "More" }));
+
+    expect(pushState.mock.calls.map(([, , url]) => url)).toEqual([
+      "/dashboard/quick-lists?id=q1",
+      "/dashboard/quick-lists?view=all",
+    ]);
+    pushState.mockRestore();
+  });
+
   it("gives each thing a tab, marking the open one, then the + to make another", () => {
     renderTabs();
 

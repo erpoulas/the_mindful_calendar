@@ -1,8 +1,6 @@
-import { stringParam } from "@/lib/dashboard-routes";
-import { AllQuickListsView, QuickListsView } from "../../overlays/quick-lists";
+import { QuickListsPopup } from "../../overlays/quick-lists";
 
-export default async function QuickListsPanel({ searchParams }: PageProps<"/dashboard/quick-lists">) {
-  const query = await searchParams;
-  if (stringParam(query.view) === "all") return <AllQuickListsView />;
-  return <QuickListsView activeId={stringParam(query.id)} />;
+// Drawn in the browser from its store; the list to show is in the address.
+export default function QuickListsPanel() {
+  return <QuickListsPopup />;
 }

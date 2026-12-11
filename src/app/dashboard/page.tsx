@@ -6,6 +6,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { getCurrentUserId, isDemoUser } from "@/lib/auth";
 import { readAffirmationsBoard } from "@/lib/affirmations-board";
 import { affirmationsQuery } from "@/lib/affirmations-store";
+import { quickListsQuery } from "@/lib/quick-lists-store";
 import { calendarEventsQuery } from "@/lib/calendar-store";
 import { calendarParamsFrom, calendarView } from "@/lib/calendar-view";
 import { getWeekRange } from "@/lib/calendar-week";
@@ -18,6 +19,7 @@ import {
   storedCalendarEvents,
   storedDashboardPreferences,
   storedJournalSchedules,
+  storedQuickListsWithItems,
   storedPostIts,
   storedSettings,
   storedWeeklyReviewStats,
@@ -67,6 +69,7 @@ export default async function DashboardPage({
     getGoogleConnection(db, userId),
     cookies(),
     storedJournalSchedules(userId),
+    storedQuickListsWithItems(userId),
   ]);
   timezoneFreeQueries.catch(() => {});
 
@@ -86,7 +89,7 @@ export default async function DashboardPage({
     affirmations,
     reviewStats,
     events,
-    [{ hiddenPanels, panelOrder }, postIts, googleConnection, cookieStore, journalSchedules],
+    [{ hiddenPanels, panelOrder }, postIts, googleConnection, cookieStore, journalSchedules, quickLists],
   ] = await Promise.all([
     readAffirmationsBoard(userId, timeZone),
     // Always this week's (the panels say "this week"), whichever week is on
@@ -97,11 +100,12 @@ export default async function DashboardPage({
   ]);
 
   // These go into the browser's store with the page, so the calendar and
-  // the affirmations draw at once; the calendar loads other weeks itself
-  // (CalendarProvider).
+  // the popups on the store draw at once (and a redraw after a save brings
+  // fresh copies); the calendar loads other weeks itself (CalendarProvider).
   const store = makeQueryClient();
   store.setQueryData(calendarEventsQuery(range).queryKey, events);
   store.setQueryData(affirmationsQuery.queryKey, affirmations);
+  store.setQueryData(quickListsQuery.queryKey, quickLists);
 
   // Only nudge when connecting would actually work (the Google env vars are
   // set) and the user hasn't already closed the banner.
