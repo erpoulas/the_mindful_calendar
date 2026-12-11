@@ -24,6 +24,17 @@ describe("addAffirmation", () => {
       expect(affirmation.text).toBe("I am capable of hard things");
     });
   });
+
+  it("with an id made by the browser, saving it again returns the first copy instead of adding a second", async () => {
+    await withRollback(async (tx) => {
+      const id = "0b8f6e2a-3c4d-4e5f-8a9b-0c1d2e3f4a5b";
+      const first = await addAffirmation(tx, { userId: "test-user-1", id, text: "I am enough" });
+      const again = await addAffirmation(tx, { userId: "test-user-1", id, text: "I am enough" });
+
+      expect(again.id).toBe(first.id);
+      expect(await listAffirmations(tx, "test-user-1")).toHaveLength(1);
+    });
+  });
 });
 
 describe("listAffirmations", () => {

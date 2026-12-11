@@ -2,10 +2,18 @@ import type { DbClient } from "./db";
 import type { KeepAffirmationFor } from "./affirmation-schemas";
 import { toWallClockDate } from "./wall-clock";
 
+/**
+ * Adds to the user's list. With an id made by the browser, saving it again
+ * (a retry after a dropped connection) returns the first copy.
+ */
 export async function addAffirmation(
   client: DbClient,
-  data: { userId: string; text: string },
+  data: { userId: string; text: string; id?: string },
 ) {
+  if (data.id) {
+    const existing = await client.affirmation.findFirst({ where: { id: data.id, userId: data.userId } });
+    if (existing) return existing;
+  }
   return client.affirmation.create({ data });
 }
 
@@ -120,12 +128,15 @@ function hashText(text: string) {
   return hash >>> 0;
 }
 
+/** The big one at the top of the card: pinned (isOverride) or today's pick from the list. */
+export type TodayAffirmation = { text: string; isOverride: boolean; keepUntil: Date | null };
+
 export async function getTodayAffirmation(
   client: DbClient,
   userId: string,
   timeZone = "UTC",
   now = new Date(),
-): Promise<{ text: string; isOverride: boolean; keepUntil: Date | null } | null> {
+): Promise<TodayAffirmation | null> {
   const override = await client.todayAffirmation.findUnique({ where: { userId } });
   if (override && (override.keepUntil === null || override.keepUntil >= todayIn(timeZone, now))) {
     return { text: override.text, isOverride: true, keepUntil: override.keepUntil };
