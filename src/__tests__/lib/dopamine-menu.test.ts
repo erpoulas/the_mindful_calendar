@@ -36,6 +36,17 @@ describe("addDopamineMenuItem", () => {
       expect(item.course).toBe("APPETIZER");
     });
   });
+
+  it("with an id made by the browser, saving it again returns the first copy", async () => {
+    await withRollback(async (tx) => {
+      const id = "3c4d5e6f-7a8b-4c9d-8e1f-3a4b5c6d7e8f";
+      await addDopamineMenuItem(tx, { userId: "test-user-1", id, text: "Dance" });
+      const again = await addDopamineMenuItem(tx, { userId: "test-user-1", id, text: "Dance" });
+
+      expect(again.id).toBe(id);
+      expect(await listDopamineMenuItems(tx, "test-user-1")).toHaveLength(1);
+    });
+  });
 });
 
 describe("listDopamineMenuItems", () => {

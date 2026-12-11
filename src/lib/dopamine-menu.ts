@@ -1,10 +1,15 @@
 import type { DbClient } from "./db";
 import type { DopamineCourse } from "./dopamine-courses";
 
+/** With an id made by the browser, saving it again (a retry) returns the first copy. */
 export async function addDopamineMenuItem(
   client: DbClient,
-  data: { userId: string; text: string; course?: DopamineCourse | null },
+  data: { userId: string; text: string; course?: DopamineCourse | null; id?: string },
 ) {
+  if (data.id) {
+    const existing = await client.dopamineMenuItem.findFirst({ where: { id: data.id, userId: data.userId } });
+    if (existing) return existing;
+  }
   return client.dopamineMenuItem.create({ data });
 }
 
