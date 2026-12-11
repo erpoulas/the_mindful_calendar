@@ -41,6 +41,7 @@ export const dashboardRoutes = {
   journals: (activeId?: string, pageId?: string) =>
     withQuery("/dashboard/journals", { id: activeId, page: pageId }),
   pastJournalPages: (journalId: string) => withQuery("/dashboard/journals", { view: "past", id: journalId }),
+  allJournals: () => withQuery("/dashboard/journals", { view: "all" }),
 
   // Tabs for the most recently opened lists; "More" opens the page of every list.
   quickLists: (activeId?: string) => withQuery("/dashboard/quick-lists", { id: activeId }),

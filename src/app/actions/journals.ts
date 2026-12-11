@@ -17,6 +17,7 @@ import {
   deleteJournal,
   deleteJournalEntry,
   deleteJournalPrompt,
+  markJournalOpened,
   updateJournal,
   updateJournalEntry,
 } from "@/lib/journals";
@@ -40,6 +41,14 @@ export async function createJournalAction(formData: FormData) {
 }
 
 /** Renames a journal, keeping the popup open on it. */
+/** Remembers a journal was opened, for the popup's recent tabs and "More" page. */
+export async function markJournalOpenedAction(journalId: string) {
+  const userId = await getCurrentUserId();
+  await markJournalOpened(db, { userId, journalId });
+
+  forgetStoredAfterSave(userId, ["journals"]);
+}
+
 export async function updateJournalAction(journalId: string, formData: FormData) {
   const validated = CreateJournalSchema.safeParse({ name: formData.get("name") });
   if (!validated.success) return;

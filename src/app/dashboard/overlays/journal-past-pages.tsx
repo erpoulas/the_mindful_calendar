@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Search } from "lucide-react";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
 import { pageFirstLine, searchJournalPages } from "@/lib/journal-page";
+import { JOURNAL_ROW_CLASS } from "./journal-art";
 
 type PastPage = {
   id: string;
@@ -14,8 +15,6 @@ type PastPage = {
   promptText: string | null;
 };
 
-const ROW_CLASS =
-  "block w-full rounded-xl border border-amber-900/10 bg-white/55 px-3 py-2 text-left transition hover:bg-white";
 const DATE_CLASS = "block text-xs tracking-wide text-amber-900/70 uppercase";
 
 /**
@@ -54,7 +53,7 @@ export function JournalPastPages({ journalId, pages }: { journalId: string; page
         {wanted
           ? results.map((result) => (
               <li key={result.id}>
-                <Link href={dashboardRoutes.journals(journalId, result.id)} className={ROW_CLASS}>
+                <Link href={dashboardRoutes.journals(journalId, result.id)} className={JOURNAL_ROW_CLASS}>
                   <span className={DATE_CLASS}>{pages.find((page) => page.id === result.id)!.date}</span>
                   <span className="block text-sm wrap-anywhere">
                     {result.snippet.before}
@@ -70,7 +69,7 @@ export function JournalPastPages({ journalId, pages }: { journalId: string; page
               const firstLine = pageFirstLine(page.content, page.promptText);
               return (
                 <li key={page.id}>
-                  <Link href={dashboardRoutes.journals(journalId, page.id)} className={ROW_CLASS}>
+                  <Link href={dashboardRoutes.journals(journalId, page.id)} className={JOURNAL_ROW_CLASS}>
                     <span className={DATE_CLASS}>{page.date}</span>
                     <span className={`block truncate text-sm ${firstLine ? "" : "text-muted-foreground italic"}`}>
                       {firstLine || "Blank page"}

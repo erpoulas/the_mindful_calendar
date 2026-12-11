@@ -60,6 +60,10 @@ describe("dashboardRoutes", () => {
     expect(dashboardRoutes.pastJournalPages("j1")).toBe("/dashboard/journals?view=past&id=j1");
   });
 
+  it("opens the page of every journal", () => {
+    expect(dashboardRoutes.allJournals()).toBe("/dashboard/journals?view=all");
+  });
+
   it("gives each quick list screen its own address, opening a chosen list's tab", () => {
     expect(dashboardRoutes.quickLists()).toBe("/dashboard/quick-lists");
     expect(dashboardRoutes.quickLists("q1")).toBe("/dashboard/quick-lists?id=q1");

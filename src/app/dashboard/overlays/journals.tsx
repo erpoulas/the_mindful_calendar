@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   addJournalPromptAction,
@@ -6,6 +7,7 @@ import {
   deleteJournalAction,
   deleteJournalEntryAction,
   deleteJournalPromptAction,
+  markJournalOpenedAction,
   setJournalScheduleAction,
   updateJournalAction,
   updateJournalEntryAction,
@@ -16,17 +18,20 @@ import { db } from "@/lib/db";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
 import { findTodaysEntry, formatPageDate } from "@/lib/journal-page";
 import { getRandomJournalPrompt } from "@/lib/journals";
+import { pickRecentTabs } from "@/lib/recent-tabs";
 import { storedJournalDetail, storedJournals, storedTimezone } from "@/lib/stored-reads";
 import { DeleteJournalButton } from "./delete-journal-button";
 import { EditableName } from "./editable-name";
 import { JournalLog } from "./journal-log";
 import { JournalPage } from "./journal-page";
+import { JOURNAL_ROW_CLASS } from "./journal-art";
 import { JournalPastPages } from "./journal-past-pages";
 import { JournalScheduleControl } from "./journal-schedule-control";
 import { NameTabs } from "./name-tabs";
 import { NewNameButton } from "./new-name-button";
 import { pageHeadingClassName } from "./photo-page-styles";
 import { PopupEmptyState } from "./popup-empty-state";
+import { RememberOpened } from "./remember-opened";
 
 // Just what a page needs from an entry, so nothing else is sent to the browser.
 function pickPage(entry: { id: string; content: string | null; promptText: string | null }) {
@@ -34,8 +39,9 @@ function pickPage(entry: { id: string; content: string | null; promptText: strin
 }
 
 /**
- * The whole Journals popup on one screen, like Quick Lists: a tab per
- * journal (with "+" to start one), the open journal's name (click to rename),
+ * The Journals popup, like Quick Lists: tabs for the most recently opened
+ * journals (with "More" for the rest and "+" to start one), the open
+ * journal's name (click to rename),
  * and its pages as an adventure log: today's page first (one per day, saving
  * as you write, with the saved prompts under it), then the earlier ones a
  * page at a time, searchable and editable the same way.
@@ -43,19 +49,20 @@ function pickPage(entry: { id: string; content: string | null; promptText: strin
 export async function JournalsView({ activeId, pageId }: { activeId?: string; pageId?: string }) {
   const userId = await getCurrentUserId();
   // With a journal picked in the URL, load it alongside the tabs. Otherwise
-  // the first journal is shown, which needs the tabs first to know which it is.
+  // the most recently opened journal is shown, which needs the tabs first.
   const [journals, pickedJournal, timeZone] = await Promise.all([
     storedJournals(userId),
     activeId ? storedJournalDetail(userId, activeId) : null,
     storedTimezone(userId),
   ]);
-  const firstId = journals[0]?.id;
+  const mostRecentId = journals[0]?.id;
   const journal = activeId
     ? pickedJournal
-    : firstId
-      ? await storedJournalDetail(userId, firstId)
+    : mostRecentId
+      ? await storedJournalDetail(userId, mostRecentId)
       : null;
   if (activeId && !journal) notFound();
+  const { tabs, hasMore } = pickRecentTabs(journals, journal?.id);
 
   // Today's page carries on all day; the rest are earlier pages.
   const todaysEntry = journal && findTodaysEntry(journal.entries, timeZone);
@@ -72,10 +79,11 @@ export async function JournalsView({ activeId, pageId }: { activeId?: string; pa
       <NameTabs
         label="Journals"
         noun="journal"
-        items={journals}
+        items={tabs}
         activeId={journal?.id}
         hrefFor={dashboardRoutes.journals}
         createAction={createJournalAction}
+        moreHref={hasMore ? dashboardRoutes.allJournals() : undefined}
       />
 
       {!journal && (
@@ -93,6 +101,8 @@ export async function JournalsView({ activeId, pageId }: { activeId?: string; pa
 
       {journal && (
         <>
+          {/* Opening the most recent journal again changes nothing, so it isn't recorded. */}
+          {journal.id !== mostRecentId && <RememberOpened id={journal.id} action={markJournalOpenedAction} />}
           <div className="flex items-start justify-between gap-3">
             <EditableName
               // A fresh box for each journal, so switching tabs drops a half-typed name.
@@ -176,6 +186,33 @@ export async function JournalPastPagesView({ journalId }: { journalId: string })
           .filter((entry) => entry !== todaysEntry)
           .map((entry) => ({ ...pickPage(entry), date: formatPageDate(entry.createdAt, timeZone) }))}
       />
+    </div>
+  );
+}
+
+/** The page of every journal, most recently opened first, opened from "More". */
+export async function AllJournalsView() {
+  const journals = await storedJournals(await getCurrentUserId());
+
+  return (
+    <div className="flex flex-col gap-5">
+      <h2 className={pageHeadingClassName}>All journals</h2>
+      <ul aria-label="All journals" className="flex flex-col gap-1.5">
+        {journals.map((journal) => (
+          <li key={journal.id}>
+            <Link href={dashboardRoutes.journals(journal.id)} prefetch className={`${JOURNAL_ROW_CLASS} wrap-anywhere`}>
+              {journal.name}
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <NewNameButton
+        noun="journal"
+        createAction={createJournalAction}
+        className={`${buttonVariants({ size: "sm" })} self-start rounded-full`}
+      >
+        New journal
+      </NewNameButton>
     </div>
   );
 }
