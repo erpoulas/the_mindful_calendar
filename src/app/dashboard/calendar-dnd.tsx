@@ -17,14 +17,14 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove } from "@dnd-kit/sortable";
 import { reorderPanelsAction } from "@/app/actions/dashboard";
-import { reorderPostItsAction } from "@/app/actions/post-its";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
 import { noDroppedPositions, type DroppedPositions } from "@/lib/dropped-positions";
 import { movableEvents } from "./calendar";
 import { useCalendar } from "./calendar-provider";
 import { DroppedPositionsContext } from "./dropped-positions-context";
-import { PostItVisual } from "./post-it-column";
+import { PostItVisual, usePostIts } from "./post-it-column";
 import { useMoveEvent } from "./use-event-saves";
+import { usePostItSaves } from "./use-post-it-saves";
 import {
   HOUR_HEIGHT,
   SNAP_MINUTES,
@@ -61,12 +61,10 @@ const pickDropTarget: CollisionDetection = (args) => {
 };
 
 export function CalendarDndProvider({
-  postItIds,
   panelKeys,
   hiddenPanels,
   children,
 }: {
-  postItIds: string[];
   panelKeys: string[];
   hiddenPanels: string[];
   children: React.ReactNode;
@@ -74,6 +72,8 @@ export function CalendarDndProvider({
   const router = useRouter();
   const events = movableEvents(useCalendar().events);
   const moveEvent = useMoveEvent();
+  const postItIds = usePostIts().map((postIt) => postIt.id);
+  const postItSaves = usePostItSaves();
   const [isPending, startTransition] = useTransition();
   // Set inside the same transition as the save, so React drops it the
   // moment the action's response brings the saved page.
@@ -154,11 +154,8 @@ export function CalendarDndProvider({
       const newIndex = postItIds.indexOf(overId);
       if (oldIndex === -1 || newIndex === -1) return;
 
-      const reordered = arrayMove(postItIds, oldIndex, newIndex);
-      startTransition(async () => {
-        showDropped({ postItOrder: reordered });
-        await reorderPostItsAction(reordered);
-      });
+      // Moves at once in the store; saves in the background.
+      postItSaves.reorder(arrayMove(postItIds, oldIndex, newIndex));
       return;
     }
 

@@ -9,6 +9,7 @@ import { affirmationsQuery } from "@/lib/affirmations-store";
 import { readDopamineMenu } from "@/lib/dopamine-menu-board";
 import { dopamineMenuQuery } from "@/lib/dopamine-menu-store";
 import { intentionsQuery } from "@/lib/intentions-store";
+import { postItsQuery } from "@/lib/post-its-store";
 import { readProjectsBoard } from "@/lib/projects-board";
 import { projectSessionsQuery, projectsQuery } from "@/lib/projects-store";
 import { quickListsQuery } from "@/lib/quick-lists-store";
@@ -39,8 +40,7 @@ import { CalendarProvider } from "./calendar-provider";
 import { DashboardShell } from "./dashboard-shell";
 import { GOOGLE_BANNER_DISMISSED_COOKIE, GoogleConnectBanner } from "./google-connect-banner";
 import { PanelCustomizerControls, PanelList, SortablePanel } from "./panel-customizer";
-import { PanelSheet } from "./panel-sheet";
-import { PostItColumn } from "./post-it-column";
+import { PostItColumn, PostItsPopOut } from "./post-it-column";
 import { SaveBrowserTimezone } from "./save-browser-timezone";
 import {
   AffirmationPanel,
@@ -57,11 +57,9 @@ export default async function DashboardPage({
   searchParams,
 }: PageProps<"/dashboard">) {
   const search = await searchParams;
-  const panelParam = search.panel;
   const userId = await getCurrentUserId();
   // A /demo visitor's throwaway account (see src/lib/demo.ts).
   const demo = await isDemoUser();
-  const showPostIts = panelParam === "postits";
   const initialParams = calendarParamsFrom({
     get: (name) => (typeof search[name] === "string" ? (search[name] as string) : null),
   });
@@ -122,6 +120,7 @@ export default async function DashboardPage({
   store.setQueryData(intentionsQuery.queryKey, intentions);
   store.setQueryData(projectsQuery.queryKey, projects);
   store.setQueryData(projectSessionsQuery.queryKey, projectSessions);
+  store.setQueryData(postItsQuery.queryKey, postIts);
 
   // Only nudge when connecting would actually work (the Google env vars are
   // set) and the user hasn't already closed the banner.
@@ -185,7 +184,6 @@ export default async function DashboardPage({
           renderedAt={now.getTime()}
         >
           <CalendarDndProvider
-            postItIds={postIts.map((postIt) => postIt.id)}
             panelKeys={visiblePanelKeys}
             hiddenPanels={hiddenPanels}
           >
@@ -206,7 +204,7 @@ export default async function DashboardPage({
                 </PanelList>
               }
               phoneTop={visiblePanelKeys.includes("affirmation") ? affirmationPanel : undefined}
-              postIts={<PostItColumn postIts={postIts} capped />}
+              postIts={<PostItColumn capped />}
             >
               <div className="isolate relative flex h-[85svh] flex-col overflow-clip rounded lg:h-auto lg:min-h-0 lg:flex-1">
                 <Calendar
@@ -227,9 +225,7 @@ export default async function DashboardPage({
                 can still be dragged onto the calendar. dnd-kit's DndContext is
                 a React context, so it must be an ancestor in the element tree
                 even though the Drawer's own content renders through a portal. */}
-            <PanelSheet open={showPostIts} title="Post-its" size="wide">
-              {showPostIts && <PostItColumn postIts={postIts} />}
-            </PanelSheet>
+            <PostItsPopOut />
           </CalendarDndProvider>
         </CalendarProvider>
       </HydrationBoundary>

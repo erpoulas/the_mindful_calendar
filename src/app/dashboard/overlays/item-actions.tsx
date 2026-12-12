@@ -97,21 +97,17 @@ function IconButtonWithCheck({
  */
 export function CopyToPostItButton({
   text,
-  createPostItAction,
+  addPostItAction,
 }: {
   text: string;
-  createPostItAction: (formData: FormData) => Promise<void>;
+  addPostItAction: (text: string) => void;
 }) {
   return (
     <IconButtonWithCheck
       icon={<StickyNote className="size-4" aria-hidden />}
       label="Make a post-it"
       doneLabel="Added to post-its"
-      save={() => {
-        const formData = new FormData();
-        formData.set("text", text);
-        return createPostItAction(formData);
-      }}
+      save={async () => addPostItAction(text)}
     />
   );
 }

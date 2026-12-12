@@ -67,6 +67,13 @@ export class QuickListsStore extends StoreArea {
     this.changeItems((items) => items.filter((item) => item.id !== itemId));
   }
 
+  /** Items on the Post-its list are post-its too, so the post-its reload as well. */
+  override async refresh() {
+    await Promise.all(
+      [this.area, "postIts"].map((area) => this.queryClient.invalidateQueries({ queryKey: [area] })),
+    );
+  }
+
   private lists() {
     return this.queryClient.getQueryData(quickListsQuery.queryKey) ?? [];
   }

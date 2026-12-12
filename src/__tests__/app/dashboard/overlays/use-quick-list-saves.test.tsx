@@ -4,6 +4,7 @@ import { QueryClientProvider } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { useQuickListSaves } from "@/app/dashboard/overlays/use-quick-list-saves";
 import { api, ApiRequestError } from "@/lib/api-client";
+import { postItsQuery } from "@/lib/post-its-store";
 import { makeQueryClient } from "@/lib/query-client";
 import { quickListsQuery, type StoredQuickList } from "@/lib/quick-lists-store";
 
@@ -30,11 +31,13 @@ const never = () => new Promise<never>(() => {});
 function setUp() {
   const queryClient = makeQueryClient();
   queryClient.setQueryData(quickListsQuery.queryKey, [GROCERIES, POST_ITS]);
+  queryClient.setQueryData(postItsQuery.queryKey, []);
   const { result } = renderHook(useQuickListSaves, {
     wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
   });
   const list = (id: string) => queryClient.getQueryData(quickListsQuery.queryKey)!.find((one) => one.id === id);
-  return { saves: () => result.current, list };
+  const postItsOutOfDate = () => queryClient.getQueryState(postItsQuery.queryKey)?.isInvalidated;
+  return { saves: () => result.current, list, postItsOutOfDate };
 }
 
 afterEach(() => {
@@ -70,14 +73,15 @@ describe("useQuickListSaves", () => {
     expect(refresh).not.toHaveBeenCalled();
   });
 
-  it("redraws the page after a change to the Post-its list, whose post-its the sidebar shows", async () => {
+  it("reloads the post-its after a change to the Post-its list, without redrawing the page", async () => {
     vi.mocked(api.delete).mockResolvedValue({});
-    const { saves, list } = setUp();
+    const { saves, list, postItsOutOfDate } = setUp();
 
     act(() => saves().deleteItem("p1"));
 
     await waitFor(() => expect(list("l2")?.items).toEqual([]));
-    await waitFor(() => expect(refresh).toHaveBeenCalled());
+    await waitFor(() => expect(postItsOutOfDate()).toBe(true));
+    expect(refresh).not.toHaveBeenCalled();
   });
 
   it("takes an item off its list at once when it moves to the post-its", async () => {

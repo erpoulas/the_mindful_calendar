@@ -9,7 +9,6 @@ import { intentionsQuery, type StoredIntention } from "@/lib/intentions-store";
 import { makeQueryClient } from "@/lib/query-client";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
-vi.mock("@/app/actions/post-its", () => ({ createPostItAction: vi.fn() }));
 vi.mock("@/app/actions/schedule-now", () => ({ scheduleDopamineItemNowAction: vi.fn() }));
 vi.mock("@/lib/api-client", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/lib/api-client")>()),

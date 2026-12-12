@@ -1,17 +1,14 @@
-// Where post-its and panels were just dropped by drag-and-drop, shown on
-// screen right away while the server saves the change. Once the server's
-// fresh page arrives these are thrown away, so the saved data always wins.
-// (A dropped event moves in the browser's store instead; see useMoveEvent.)
+// Where panels were just dropped by drag-and-drop, shown on screen right
+// away while the server saves the change. Once the server's fresh page
+// arrives these are thrown away, so the saved data always wins. (Dropped
+// events and post-its move in the browser's store instead.)
 
 export type DroppedPositions = {
-  /** Post-it ids in their new order, or null when none were reordered. */
-  postItOrder: string[] | null;
   /** Visible panel keys in their new order, or null when none were reordered. */
   panelOrder: string[] | null;
 };
 
 export const noDroppedPositions: DroppedPositions = {
-  postItOrder: null,
   panelOrder: null,
 };
 

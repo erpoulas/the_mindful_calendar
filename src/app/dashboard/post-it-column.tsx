@@ -1,21 +1,19 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useOptimistic, useRef, useState, useTransition } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
-import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { SortableContext, rectSortingStrategy, useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import {
-  createPostItAction,
-  deletePostItAction,
-  updatePostItTextAction,
-} from "@/app/actions/post-its";
 import { TITLE_MAX_LENGTH } from "@/lib/calendar-event-schemas";
-import { sortByOrder } from "@/lib/dropped-positions";
+import { CreatePostItSchema } from "@/lib/post-it-schemas";
 import { fitPostItCount } from "@/lib/post-it-fit";
-import type { listPostIts } from "@/lib/post-its";
-import { useDroppedPositions } from "./dropped-positions-context";
+import { postItsQuery } from "@/lib/post-its-store";
+import { BrowserLink } from "./browser-link";
+import { PanelSheet } from "./panel-sheet";
+import { usePostItSaves } from "./use-post-it-saves";
 
 // How many post-its the permanent column shows before the "+N more" pop-out
 // on phones, where the notes sit between the calendar and the sidebar (two
@@ -79,15 +77,31 @@ function usePostItsThatFit(postItCount: number, enabled: boolean) {
   return { columnRef, notesRef, shownCount: fitCount ?? Math.min(postItCount, PHONE_CAP) };
 }
 
-export function PostItColumn({
-  postIts: savedPostIts,
-  capped = false,
-}: {
-  postIts: Awaited<ReturnType<typeof listPostIts>>;
-  capped?: boolean;
-}) {
-  // A post-it just dragged to a new spot stays there while the order is saved.
-  const postIts = sortByOrder(savedPostIts, useDroppedPositions().postItOrder, (postIt) => postIt.id);
+/** The post-its in the browser's store, in board order (the page puts them there). */
+export function usePostIts() {
+  return useQuery(postItsQuery).data ?? [];
+}
+
+/**
+ * The "+N more" pop-out (?panel=postits), with every post-it. It opens from
+ * the address in the browser, so no server trip is needed.
+ */
+export function PostItsPopOut() {
+  const open = useSearchParams().get("panel") === "postits";
+  return (
+    <PanelSheet open={open} title="Post-its" size="wide">
+      {open && <PostItColumn />}
+    </PanelSheet>
+  );
+}
+
+export function PostItColumn({ capped = false }: { capped?: boolean }) {
+  const postIts = usePostIts();
+  const saves = usePostItSaves();
+  // The pop-out shows the same post-its, and drag-and-drop knows each by its
+  // id, so closing the pop-out forgets this column's cards too. Drawing them
+  // again once it closes lets them be dragged again.
+  const popOutOpen = useSearchParams().get("panel") === "postits";
   const { columnRef, notesRef, shownCount } = usePostItsThatFit(postIts.length, capped);
   const shown = capped ? postIts.slice(0, shownCount) : postIts;
   const overflow = postIts.length - shown.length;
@@ -95,29 +109,33 @@ export function PostItColumn({
   return (
     <div ref={columnRef} className="flex h-full flex-col gap-2">
       <div ref={notesRef} className="flex flex-wrap content-start gap-3 overflow-hidden">
-        {/* Keyed on count so a successful create (which grows the list and
-            revalidates this server-fed prop) remounts the ghost card back to
-            its resting state instead of staying stuck in "editing". */}
-        <PostItGhostCreate key={postIts.length} />
-        <SortableContext items={shown.map((postIt) => postIt.id)} strategy={rectSortingStrategy}>
+        <PostItGhostCreate onCreate={saves.add} />
+        <SortableContext
+          key={capped && popOutOpen ? "under-pop-out" : "shown"}
+          items={shown.map((postIt) => postIt.id)}
+          strategy={rectSortingStrategy}
+        >
           {shown.map((postIt) => (
-            <PostItCard key={postIt.id} id={postIt.id} text={postIt.text} />
+            <PostItCard
+              key={postIt.id}
+              id={postIt.id}
+              text={postIt.text}
+              onSave={(text) => saves.setText(postIt.id, text)}
+              onRemove={() => saves.remove(postIt.id)}
+            />
           ))}
         </SortableContext>
       </div>
       {overflow > 0 && (
-        <Link
-          href="/dashboard?panel=postits"
-          className="text-xs text-muted-foreground hover:underline"
-        >
+        <BrowserLink href="/dashboard?panel=postits" className="text-xs text-muted-foreground hover:underline">
           +{overflow} more
-        </Link>
+        </BrowserLink>
       )}
     </div>
   );
 }
 
-function PostItGhostCreate() {
+function PostItGhostCreate({ onCreate }: { onCreate: (text: string) => void }) {
   const [isCreating, setIsCreating] = useState(false);
 
   if (!isCreating) {
@@ -136,7 +154,15 @@ function PostItGhostCreate() {
   }
 
   return (
-    <form action={createPostItAction} className="relative w-28 -rotate-1">
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const typed = CreatePostItSchema.safeParse({ text: new FormData(e.currentTarget).get("text") });
+        if (typed.success) onCreate(typed.data.text);
+        setIsCreating(false);
+      }}
+      className="relative w-28 -rotate-1"
+    >
       <PostItImage />
       <input
         name="text"
@@ -181,17 +207,21 @@ export function PostItVisual({ text }: { text: string }) {
   );
 }
 
-function PostItCard({ id, text }: { id: string; text: string }) {
+function PostItCard({
+  id,
+  text,
+  onSave,
+  onRemove,
+}: {
+  id: string;
+  text: string;
+  onSave: (text: string) => void;
+  onRemove: () => void;
+}) {
   const [isEditing, setIsEditing] = useState(false);
-  // Optimistic values show the change the moment you make it, instead of
-  // waiting for the server to save it and the whole dashboard to reload.
-  // React drops them once the reload brings in the real data.
-  const [shownText, showText] = useOptimistic(text);
-  const [isDismissed, markDismissed] = useOptimistic(false);
-  const [, startTransition] = useTransition();
   const { attributes, listeners, setNodeRef, isDragging, transform, transition } = useSortable({
     id,
-    data: { type: "postit", text: shownText },
+    data: { type: "postit", text },
     // Dragging is switched off while editing so you can click and select text.
     disabled: isEditing,
   });
@@ -202,19 +232,14 @@ function PostItCard({ id, text }: { id: string; text: string }) {
   useEffect(() => {
     const el = textRef.current;
     setIsOverflowing(!!el && el.scrollHeight > el.clientHeight);
-  }, [shownText, isEditing]);
-
-  if (isDismissed) return null;
+  }, [text, isEditing]);
 
   function saveText(formData: FormData) {
     setIsEditing(false);
-    const newText = String(formData.get("text") ?? "").trim();
+    const typed = CreatePostItSchema.safeParse({ text: formData.get("text") });
     // Clearing the note or leaving it unchanged just closes the editor.
-    if (!newText || newText === shownText) return;
-    startTransition(async () => {
-      showText(newText);
-      await updatePostItTextAction(id, formData);
-    });
+    if (!typed.success || typed.data.text === text) return;
+    onSave(typed.data.text);
   }
 
   const style = {
@@ -236,7 +261,7 @@ function PostItCard({ id, text }: { id: string; text: string }) {
           <textarea
             name="text"
             autoFocus
-            defaultValue={shownText}
+            defaultValue={text}
             maxLength={TITLE_MAX_LENGTH}
             aria-label="Post-it text"
             onFocus={(e) => e.currentTarget.select()}
@@ -247,7 +272,7 @@ function PostItCard({ id, text }: { id: string; text: string }) {
                 e.preventDefault();
                 e.currentTarget.blur();
               } else if (e.key === "Escape") {
-                e.currentTarget.value = shownText;
+                e.currentTarget.value = text;
                 e.currentTarget.blur();
               }
             }}
@@ -281,7 +306,7 @@ function PostItCard({ id, text }: { id: string; text: string }) {
           expanded ? "overflow-y-auto" : "overflow-hidden"
         }`}
       >
-        {shownText}
+        {text}
       </p>
       {isOverflowing && (
         <button
@@ -294,9 +319,9 @@ function PostItCard({ id, text }: { id: string; text: string }) {
         </button>
       )}
       <form
-        action={async () => {
-          markDismissed(true);
-          await deletePostItAction(id);
+        onSubmit={(e) => {
+          e.preventDefault();
+          onRemove();
         }}
         // In the note's top-right corner, clear of the tape.
         className="absolute top-3 right-2.5"

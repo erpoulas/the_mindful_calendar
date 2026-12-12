@@ -31,7 +31,7 @@ export function DopamineMenuList({
   editTextAction,
   deleteAction,
   startNowAction,
-  createPostItAction,
+  addPostItAction,
   setIntentionAction,
   setCourseAction,
 }: {
@@ -41,7 +41,7 @@ export function DopamineMenuList({
   editTextAction: (itemId: string, text: string) => void;
   deleteAction: (itemId: string) => void;
   startNowAction: (itemId: string) => Promise<void>;
-  createPostItAction: (formData: FormData) => Promise<void>;
+  addPostItAction: (text: string) => void;
   /** Saves an item's intention; null clears it. */
   setIntentionAction: (itemId: string, intentionId: string | null) => void;
   /** Moves an item to a course; null takes it off, to "Anytime". */
@@ -93,7 +93,7 @@ export function DopamineMenuList({
               )}
               renderExtraActions={(item) => (
                 <>
-                  <CopyToPostItButton text={item.text} createPostItAction={createPostItAction} />
+                  <CopyToPostItButton text={item.text} addPostItAction={addPostItAction} />
                   <CoursePicker item={item} setCourseAction={setCourseAction} />
                   <IntentionPicker item={item} intentions={intentions} setIntentionAction={setIntentionAction} />
                 </>
@@ -201,12 +201,12 @@ export function DopaminePick({
   items,
   initialPickId,
   startNowAction,
-  createPostItAction,
+  addPostItAction,
 }: {
   items: DopamineItem[];
   initialPickId: string | null;
   startNowAction: (itemId: string) => Promise<void>;
-  createPostItAction: (formData: FormData) => Promise<void>;
+  addPostItAction: (text: string) => void;
 }) {
   const [pickId, setPickId] = useState(initialPickId);
   const [rollCourse, setRollCourse] = useState<DopamineCourse | null>(null);
@@ -249,7 +249,7 @@ export function DopaminePick({
           href={dashboardRoutes.newEvent({ title: pick.text, intentionId: pick.intentionId ?? undefined })}
         />
         <StartNowButton itemId={pick.id} startNowAction={startNowAction} />
-        <CopyToPostItButton text={pick.text} createPostItAction={createPostItAction} />
+        <CopyToPostItButton text={pick.text} addPostItAction={addPostItAction} />
       </div>
       {coursesWithItems.length > 0 && (
         <div role="group" aria-label="Roll from" className="flex flex-wrap gap-1 pt-1 text-xs">

@@ -13,7 +13,7 @@ function renderMenu() {
     editTextAction: vi.fn(),
     deleteAction: vi.fn(),
     startNowAction: vi.fn<(itemId: string) => Promise<void>>(async () => {}),
-    createPostItAction: vi.fn<(formData: FormData) => Promise<void>>(async () => {}),
+    addPostItAction: vi.fn<(text: string) => void>(),
     setIntentionAction: vi.fn(),
     setCourseAction: vi.fn(),
   };
@@ -122,12 +122,12 @@ describe("DopamineMenuList", () => {
   });
 
   it("makes a post-it from an item but keeps the item", async () => {
-    const { createPostItAction } = renderMenu();
+    const { addPostItAction } = renderMenu();
 
     fireEvent.click(screen.getAllByRole("button", { name: "Make a post-it" })[0]);
 
     expect(await screen.findByRole("status", { name: "Added to post-its" })).toBeInTheDocument();
-    expect(createPostItAction.mock.calls[0][0].get("text")).toBe("Take a walk");
+    expect(addPostItAction).toHaveBeenCalledWith("Take a walk");
     expect(screen.getByText("Take a walk")).toBeInTheDocument();
   });
 
@@ -165,7 +165,7 @@ describe("DopaminePick", () => {
   ];
   const actions = {
     startNowAction: async () => {},
-    createPostItAction: async () => {},
+    addPostItAction: () => {},
   };
 
   it("shows a different item each time the dice is rolled", () => {

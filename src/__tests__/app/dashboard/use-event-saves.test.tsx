@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useDeleteEvent, useMoveEvent, useSaveEventForm } from "@/app/dashboard/use-event-saves";
 import { api, ApiRequestError } from "@/lib/api-client";
 import { calendarEventsQuery, type CalendarStoreEvent } from "@/lib/calendar-store";
+import { postItsQuery } from "@/lib/post-its-store";
 import { makeQueryClient } from "@/lib/query-client";
 
 const refresh = vi.hoisted(() => vi.fn());
@@ -35,7 +36,7 @@ function setUp<Result>(hook: () => Result = useMoveEvent as () => Result) {
   const shown = () => queryClient.getQueryData(calendarEventsQuery(WEEK).queryKey) ?? [];
   const shownStart = () => shown()[0]?.startAt;
   const isOutOfDate = () => queryClient.getQueryState(calendarEventsQuery(WEEK).queryKey)?.isInvalidated;
-  return { result, shown, shownStart, isOutOfDate };
+  return { result, queryClient, shown, shownStart, isOutOfDate };
 }
 
 afterEach(() => {
@@ -107,6 +108,17 @@ describe("useSaveEventForm", () => {
     await waitFor(() => expect(shown().map((e) => e.title)).toEqual(["Gym", "Run"]));
     const newId = shown()[1].id;
     expect(api.post).toHaveBeenCalledWith("/api/events", { ...RUN, id: newId, postItId: "p1" });
+  });
+
+  it("takes the post-it it was made from off the board at once, and reloads the post-its once saved", async () => {
+    vi.mocked(api.post).mockResolvedValue({});
+    const { result, queryClient } = setUp(() => useSaveEventForm({ kind: "new", postItId: "p1" }, DETAILS));
+    queryClient.setQueryData(postItsQuery.queryKey, [{ id: "p1", text: "Run", order: 0, createdAt: new Date() }]);
+
+    act(() => result.current(RUN));
+
+    await waitFor(() => expect(queryClient.getQueryData(postItsQuery.queryKey)).toEqual([]));
+    await waitFor(() => expect(queryClient.getQueryState(postItsQuery.queryKey)?.isInvalidated).toBe(true));
   });
 
   it("shows an edit at once, keeping what the form doesn't change", async () => {

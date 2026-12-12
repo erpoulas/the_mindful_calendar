@@ -6,7 +6,7 @@ import { noDroppedPositions, type DroppedPositions } from "@/lib/dropped-positio
 export const DroppedPositionsContext = createContext<DroppedPositions>(noDroppedPositions);
 
 /**
- * Where events, post-its and panels were just dropped (set by
+ * Where panels were just dropped (set by
  * CalendarDndProvider), so they stay there while the save is on its way
  * instead of snapping back until the server answers. Outside the provider
  * nothing has been dropped.

@@ -23,7 +23,7 @@ function setUp() {
   const queryClient = makeQueryClient();
   queryClient.setQueryData(quickListsQuery.queryKey, [PACKING, GROCERIES]);
   const lists = () => queryClient.getQueryData(quickListsQuery.queryKey)!;
-  return { store: new QuickListsStore(queryClient), lists, list: (id: string) => lists().find((l) => l.id === id)! };
+  return { queryClient, store: new QuickListsStore(queryClient), lists, list: (id: string) => lists().find((l) => l.id === id)! };
 }
 
 describe("quickListsQuery", () => {
@@ -71,5 +71,15 @@ describe("QuickListsStore", () => {
     ]);
     expect(store.findItem("i2")).toEqual({ list: list("l1"), item: { id: "i2", text: "Eggs", done: false } });
     expect(store.findItem("nope")).toBeUndefined();
+  });
+
+  it("reloads the post-its along with them, since the Post-its list mirrors them", async () => {
+    const { queryClient, store } = setUp();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+
+    await store.refresh();
+
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["quickLists"] });
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: ["postIts"] });
   });
 });
