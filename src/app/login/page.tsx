@@ -54,6 +54,10 @@ export default function LoginPage() {
           </Link>
           .
         </p>
+
+        <Link href="/privacy" className="-my-3 self-center p-3 text-xs text-zinc-600 underline">
+          Privacy
+        </Link>
       </form>
     </div>
   );
