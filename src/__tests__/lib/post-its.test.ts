@@ -40,6 +40,17 @@ describe("createPostIt", () => {
       expect(mine.order).toBe(0);
     });
   });
+
+  it("keeps one post-it when the browser's id is saved twice", async () => {
+    await withRollback(async (tx) => {
+      const id = "5f0c6a52-8a3e-4d4f-9a2b-7c1d2e3f4a5b";
+      const first = await createPostIt(tx, { userId: "test-user-1", id, text: "Buy stamps" });
+      const again = await createPostIt(tx, { userId: "test-user-1", id, text: "Buy stamps" });
+
+      expect(again.id).toBe(first.id);
+      expect(await listPostIts(tx, "test-user-1")).toHaveLength(1);
+    });
+  });
 });
 
 describe("listPostIts", () => {

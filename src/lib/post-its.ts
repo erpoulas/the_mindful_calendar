@@ -14,7 +14,15 @@ export async function findOrCreatePostItsList(client: DbClient, userId: string) 
 }
 
 /** Adds a post-it at the end of the board, and its item (with `itemId`, if given) to the Post-its list. */
-export async function createPostIt(client: DbClient, { itemId, ...data }: { userId: string; text: string; itemId?: string }) {
+export async function createPostIt(
+  client: DbClient,
+  { itemId, ...data }: { userId: string; text: string; id?: string; itemId?: string },
+) {
+  // An id made in the browser: saving again returns the first copy.
+  if (data.id) {
+    const existing = await client.postIt.findFirst({ where: { id: data.id, userId: data.userId } });
+    if (existing) return existing;
+  }
   const last = await client.postIt.findFirst({
     where: { userId: data.userId },
     orderBy: { order: "desc" },
