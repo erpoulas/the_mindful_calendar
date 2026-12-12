@@ -1,6 +1,7 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { api } from "./api-client";
 import type { listQuickListsWithItems } from "./quick-lists";
+import { recentFirst } from "./recent-tabs";
 import { StoreArea } from "./store-area";
 
 /** A list as the popup shows it, with all its items. */
@@ -12,13 +13,6 @@ export const quickListsQuery = queryOptions({
   queryKey: ["quickLists"],
   queryFn: () => api.get<StoredQuickList[]>("/api/quick-lists"),
 });
-
-/** Most recently opened first, then the newest, the same order the server sends. */
-export function recentFirst(lists: StoredQuickList[]) {
-  return [...lists].sort(
-    (a, b) => b.lastOpenedAt.getTime() - a.lastOpenedAt.getTime() || b.createdAt.getTime() - a.createdAt.getTime(),
-  );
-}
 
 /** The quick lists in the browser's store; each save shows its change here at once. */
 export class QuickListsStore extends StoreArea {

@@ -1,3 +1,10 @@
+/** Most recently opened first, then the newest, the same order the server sends (quick lists, journals). */
+export function recentFirst<T extends { lastOpenedAt: Date; createdAt: Date }>(items: T[]) {
+  return [...items].sort(
+    (a, b) => b.lastOpenedAt.getTime() - a.lastOpenedAt.getTime() || b.createdAt.getTime() - a.createdAt.getTime(),
+  );
+}
+
 /** How many tabs a popup shows before the rest move to its "More" page. */
 export const RECENT_TAB_COUNT = 3;
 

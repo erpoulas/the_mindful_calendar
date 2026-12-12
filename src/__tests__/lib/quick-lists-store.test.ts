@@ -1,7 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api-client";
 import { makeQueryClient } from "@/lib/query-client";
-import { QuickListsStore, quickListsQuery, recentFirst, type StoredQuickList } from "@/lib/quick-lists-store";
+import { QuickListsStore, quickListsQuery, type StoredQuickList } from "@/lib/quick-lists-store";
+import { recentFirst } from "@/lib/recent-tabs";
 
 vi.mock("@/lib/api-client", () => ({ api: { get: vi.fn(async () => []) } }));
 
