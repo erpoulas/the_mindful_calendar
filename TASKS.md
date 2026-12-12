@@ -207,6 +207,7 @@ Make every screen show up at once and save in the background, like Google Calend
 
 ## Calendar display options
 - [ ] (schema) Account settings: choose whether calendar events have see-through or solid (opaque) backgrounds, saved per user (requested 2026-12-09)
+- [ ] (schema) Intention stickers and a streak calendar, not decided yet (idea from the user 2026-12-12; brainstorm the details with them before building): stickers tied to each intention (e.g. earned or placed on days you did something toward it), and a calendar view showing each intention's streaks day by day. Builds on the weekly streak counts already in `src/lib/streak.ts` and the Intentions popup's streak chart. To decide: where stickers come from (a set per intention, the user's own art?), whether they're earned automatically from events or placed by hand, and whether the streak view is its own popup or a mode of the month view.
 - [x] Account settings: show extra time zones beside the week view's hour labels (like Google Calendar), and pick 12-hour (am/pm) or 24-hour (military) time (done: 81fb82a)
 - [x] Week view: show each all-day event under the day it falls on, instead of one flat list (done: d943482)
 - [x] Event form: pick the time zone an event's times are entered in (like Google Calendar); the event remembers it and shows in the right place on the calendar (done: ab69758)
