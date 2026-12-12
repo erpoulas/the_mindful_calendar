@@ -1,29 +1,48 @@
 "use client";
 
-import { useActionState } from "react";
-import type { IntentionFormState } from "@/app/actions/intentions";
+import { useState } from "react";
+import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { findIntentionColor, INTENTION_COLORS } from "@/lib/intention-colors";
+import { CreateIntentionSchema } from "@/lib/intention-schemas";
 
+/**
+ * The new and edit intention form. It checks its fields here with the
+ * server's own rules, then hands them on to save in the background.
+ */
 export function IntentionForm({
-  action,
+  onSave,
   heading,
   submitLabel,
-  pendingLabel,
   initialValues,
 }: {
-  action: (state: IntentionFormState, formData: FormData) => Promise<IntentionFormState>;
+  /** color is null for none. */
+  onSave: (intention: { name: string; color: string | null }) => void;
   heading: string;
   submitLabel: string;
-  pendingLabel: string;
   initialValues?: { name: string; color: string | null };
 }) {
-  const [state, formAction, pending] = useActionState(action, undefined);
+  const [errors, setErrors] = useState<{ name?: string[]; color?: string[] }>({});
 
   return (
-    <form action={formAction} className="flex flex-col gap-3 rounded border p-4">
+    <form
+      onSubmit={(event) => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const formData = new FormData(form);
+        const checked = CreateIntentionSchema.safeParse({
+          name: formData.get("name"),
+          color: String(formData.get("color") ?? "") || undefined,
+        });
+        if (!checked.success) return setErrors(z.flattenError(checked.error).fieldErrors);
+        setErrors({});
+        onSave({ name: checked.data.name, color: checked.data.color ?? null });
+        form.reset();
+      }}
+      className="flex flex-col gap-3 rounded border p-4"
+    >
       <h2 className="text-lg font-medium">{heading}</h2>
 
       <div className="flex flex-col gap-1.5">
@@ -35,19 +54,13 @@ export function IntentionForm({
           defaultValue={initialValues?.name}
           required
         />
-        {state?.errors?.name && (
-          <p className="text-sm text-red-600">{state.errors.name[0]}</p>
-        )}
+        {errors.name && <p className="text-sm text-red-600">{errors.name[0]}</p>}
       </div>
 
       <ColorPicker defaultKey={findIntentionColor(initialValues?.color ?? null)?.key ?? ""} />
-      {state?.errors?.color && (
-        <p className="text-sm text-red-600">{state.errors.color[0]}</p>
-      )}
+      {errors.color && <p className="text-sm text-red-600">{errors.color[0]}</p>}
 
-      <Button type="submit" disabled={pending}>
-        {pending ? pendingLabel : submitLabel}
-      </Button>
+      <Button type="submit">{submitLabel}</Button>
     </form>
   );
 }

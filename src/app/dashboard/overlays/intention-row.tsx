@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useOptimistic, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
@@ -9,6 +8,7 @@ import { dashboardRoutes } from "@/lib/dashboard-routes";
 import { findIntentionColor } from "@/lib/intention-colors";
 import { ColorSwatches } from "./intention-form";
 import { saveInBackground } from "./use-optimistic-list";
+import { BrowserLink } from "../browser-link";
 
 /**
  * One intention on the intentions list. Its color dot opens the swatches and
@@ -54,10 +54,9 @@ export function IntentionRow({
           }`}
           style={color ? { backgroundColor: color.hex } : undefined}
         />
-        {/* prefetch: loads each intention's screen while the list is open. */}
-        <Link href={dashboardRoutes.intention(id)} prefetch className="flex-1">
+        <BrowserLink href={dashboardRoutes.intention(id)} className="flex-1">
           {name}
-        </Link>
+        </BrowserLink>
         {!isSystem && (
           <IntentionEditDeleteButtons
             intentionId={id}
@@ -105,14 +104,14 @@ export function IntentionEditDeleteButtons({
   return (
     // gap-4 so the two tap areas meet without overlapping.
     <div className="flex shrink-0 items-center gap-4">
-      <Link
+      <BrowserLink
         href={dashboardRoutes.editIntention(intentionId)}
         aria-label="Edit"
         title="Edit"
         className={`${buttonVariants({ variant: "ghost", size: "icon-sm" })} ${LARGER_TAP_AREA}`}
       >
         <Pencil aria-hidden />
-      </Link>
+      </BrowserLink>
       <form action={deleteAction}>
         <ConfirmSubmitButton
           variant="ghost"
