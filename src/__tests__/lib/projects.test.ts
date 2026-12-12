@@ -15,7 +15,6 @@ import {
   pauseProject,
   resumeProject,
   setProjectTaskDone,
-  toggleProjectTask,
   updateProject,
   updateProjectTaskText,
 } from "@/lib/projects";
@@ -175,8 +174,8 @@ describe("listProjects: task counts", () => {
         intentionIds: [intention.id],
         starterTasks: ["Buy seeds", "Plant", "Water"],
       });
-      await toggleProjectTask(tx, { userId: "test-user-1", taskId: project.tasks[0].id });
-      await toggleProjectTask(tx, { userId: "test-user-1", taskId: project.tasks[1].id });
+      await setProjectTaskDone(tx, { userId: "test-user-1", taskId: project.tasks[0].id, done: true });
+      await setProjectTaskDone(tx, { userId: "test-user-1", taskId: project.tasks[1].id, done: true });
 
       const [listed] = await listProjects(tx, "test-user-1");
 
@@ -397,106 +396,6 @@ describe("addProjectTask", () => {
       });
 
       expect(task).toBeNull();
-    });
-  });
-});
-
-describe("toggleProjectTask", () => {
-  it("marks a not-done task as done", async () => {
-    await withRollback(async (tx) => {
-      const intention = await createIntention(tx, { userId: "test-user-1", name: "Health" });
-      const project = await createProject(tx, {
-        userId: "test-user-1",
-        title: "Train for a 5k",
-        endGoal: "Run the race",
-        intentionIds: [intention.id],
-        starterTasks: ["Buy running shoes"],
-      });
-      const [task] = project.tasks;
-
-      const updated = await toggleProjectTask(tx, { userId: "test-user-1", taskId: task.id });
-
-      expect(updated?.done).toBe(true);
-    });
-  });
-
-  it("marks a done task as not-done (reversible)", async () => {
-    await withRollback(async (tx) => {
-      const intention = await createIntention(tx, { userId: "test-user-1", name: "Health" });
-      const project = await createProject(tx, {
-        userId: "test-user-1",
-        title: "Train for a 5k",
-        endGoal: "Run the race",
-        intentionIds: [intention.id],
-        starterTasks: ["Buy running shoes"],
-      });
-      const [task] = project.tasks;
-
-      await toggleProjectTask(tx, { userId: "test-user-1", taskId: task.id });
-      const revertedBack = await toggleProjectTask(tx, {
-        userId: "test-user-1",
-        taskId: task.id,
-      });
-
-      expect(revertedBack?.done).toBe(false);
-    });
-  });
-
-  it("returns null when the task's project doesn't belong to the user", async () => {
-    await withRollback(async (tx) => {
-      const intention = await createIntention(tx, { userId: "test-user-2", name: "Health" });
-      const project = await createProject(tx, {
-        userId: "test-user-2",
-        title: "Someone else's",
-        endGoal: "n/a",
-        intentionIds: [intention.id],
-        starterTasks: ["Sneaky task"],
-      });
-      const [task] = project.tasks;
-
-      const result = await toggleProjectTask(tx, { userId: "test-user-1", taskId: task.id });
-
-      expect(result).toBeNull();
-    });
-  });
-
-  it("stamps completedAt when marking a task done", async () => {
-    await withRollback(async (tx) => {
-      const intention = await createIntention(tx, { userId: "test-user-1", name: "Health" });
-      const project = await createProject(tx, {
-        userId: "test-user-1",
-        title: "Train for a 5k",
-        endGoal: "Run the race",
-        intentionIds: [intention.id],
-        starterTasks: ["Buy running shoes"],
-      });
-      const [task] = project.tasks;
-
-      const updated = await toggleProjectTask(tx, { userId: "test-user-1", taskId: task.id });
-
-      expect(updated?.completedAt).toBeInstanceOf(Date);
-    });
-  });
-
-  it("clears completedAt when marking a done task not-done again", async () => {
-    await withRollback(async (tx) => {
-      const intention = await createIntention(tx, { userId: "test-user-1", name: "Health" });
-      const project = await createProject(tx, {
-        userId: "test-user-1",
-        title: "Train for a 5k",
-        endGoal: "Run the race",
-        intentionIds: [intention.id],
-        starterTasks: ["Buy running shoes"],
-      });
-      const [task] = project.tasks;
-
-      await toggleProjectTask(tx, { userId: "test-user-1", taskId: task.id });
-      const revertedBack = await toggleProjectTask(tx, {
-        userId: "test-user-1",
-        taskId: task.id,
-      });
-
-      expect(revertedBack?.completedAt).toBeNull();
     });
   });
 });

@@ -1,30 +1,11 @@
 "use server";
 
-import { z } from "zod";
-import { UpdateCalendarDisplaySchema, UpdateTimezoneSchema } from "@/lib/user-settings-schemas";
-import { getUserTimezone, setCalendarDisplaySettings, setUserTimezone } from "@/lib/user-settings";
+import { UpdateTimezoneSchema } from "@/lib/user-settings-schemas";
+import { getUserTimezone, setUserTimezone } from "@/lib/user-settings";
 import { searchTimezones, type TimezoneMatch } from "@/lib/timezone-search";
 import { getCurrentUserId } from "@/lib/auth";
 import { forgetStoredAfterSave } from "@/lib/stored-results";
 import { db } from "@/lib/db";
-
-export type TimezoneFormState = { errors?: { timezone?: string[] }; saved?: boolean } | undefined;
-
-export async function updateTimezoneAction(
-  _state: TimezoneFormState,
-  formData: FormData,
-): Promise<TimezoneFormState> {
-  const validated = UpdateTimezoneSchema.safeParse({ timezone: formData.get("timezone") });
-  if (!validated.success) {
-    return { errors: z.flattenError(validated.error).fieldErrors };
-  }
-
-  const userId = await getCurrentUserId();
-  await setUserTimezone(db, { userId, timezone: validated.data.timezone });
-
-  forgetStoredAfterSave(userId, ["settings","events"]);
-  return { saved: true };
-}
 
 /** Time zone search for the pickers in Account settings ("Boulder" → America/Denver). */
 export async function searchTimezonesAction(query: string): Promise<TimezoneMatch[]> {
@@ -42,27 +23,4 @@ export async function saveBrowserTimezoneAction(timezone: string) {
 
   await setUserTimezone(db, { userId, timezone: validated.data.timezone });
   forgetStoredAfterSave(userId, ["settings","events"]);
-}
-
-export type CalendarDisplayFormState =
-  | { errors?: { extraTimezones?: string[]; clockFormat?: string[] }; saved?: boolean }
-  | undefined;
-
-export async function updateCalendarDisplayAction(
-  _state: CalendarDisplayFormState,
-  formData: FormData,
-): Promise<CalendarDisplayFormState> {
-  const validated = UpdateCalendarDisplaySchema.safeParse({
-    extraTimezones: formData.getAll("extraTimezones"),
-    clockFormat: formData.get("clockFormat"),
-  });
-  if (!validated.success) {
-    return { errors: z.flattenError(validated.error).fieldErrors };
-  }
-
-  const userId = await getCurrentUserId();
-  await setCalendarDisplaySettings(db, { userId, ...validated.data });
-
-  forgetStoredAfterSave(userId, ["settings"]);
-  return { saved: true };
 }

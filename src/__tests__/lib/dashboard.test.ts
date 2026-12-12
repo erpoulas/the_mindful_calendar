@@ -3,7 +3,7 @@ import { withRollback } from "@/test/withRollback";
 import { createCalendarEvent } from "@/lib/calendar-events";
 import { getWeekRange } from "@/lib/calendar-week";
 import { createIntention } from "@/lib/intentions";
-import { addProjectTask, createProject, toggleProjectTask } from "@/lib/projects";
+import { addProjectTask, createProject, setProjectTaskDone } from "@/lib/projects";
 import { addQuickListItem, createQuickList, toggleQuickListItem } from "@/lib/quick-lists";
 import { getWeeklyIntentionBreakdown, getWeeklyReviewStats } from "@/lib/dashboard";
 
@@ -198,9 +198,9 @@ describe("getWeeklyReviewStats", () => {
         projectId: project.id,
         text: "Buy shoes",
       });
-      await toggleProjectTask(tx, { userId: "test-user-1", taskId: task!.id });
+      await setProjectTaskDone(tx, { userId: "test-user-1", taskId: task!.id, done: true });
 
-      // toggleProjectTask stamps completedAt with the real current time, so the
+      // Ticking a task off stamps completedAt with the real current time, so the
       // stats lookup must use the real "this week" too, not the fixed fake referenceDate
       // used by the other tests in this file.
       const result = await getWeeklyReviewStats(tx, { userId: "test-user-1", referenceDate: new Date() });
@@ -242,7 +242,7 @@ describe("getWeeklyReviewStats", () => {
         projectId: project.id,
         text: "Their task",
       });
-      await toggleProjectTask(tx, { userId: "test-user-2", taskId: task!.id });
+      await setProjectTaskDone(tx, { userId: "test-user-2", taskId: task!.id, done: true });
 
       const result = await getWeeklyReviewStats(tx, { userId: "test-user-1", referenceDate });
 

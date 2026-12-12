@@ -259,21 +259,6 @@ export async function completeProject(
   });
 }
 
-export async function toggleProjectTask(
-  client: DbClient,
-  params: { userId: string; taskId: string },
-) {
-  const task = await client.projectTask.findFirst({
-    where: { id: params.taskId, project: { userId: params.userId } },
-  });
-  if (!task) return null;
-
-  return client.projectTask.update({
-    where: { id: task.id },
-    data: { done: !task.done, completedAt: !task.done ? new Date() : null },
-  });
-}
-
 /** Ticks a task off or back on; saving the same again changes nothing. */
 export async function setProjectTaskDone(
   client: DbClient,

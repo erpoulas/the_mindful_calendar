@@ -8,8 +8,8 @@ import { listIntentions } from "./intentions";
 import { listJournalSchedules } from "./journal-schedules";
 import { getJournalDetail, listJournals } from "./journals";
 import { listPostIts } from "./post-its";
-import { getProjectDetail, listProjectSessions, listProjects, listProjectsWithTasks } from "./projects";
-import { getQuickListDetail, listQuickListPreviews, listQuickLists, listQuickListsWithItems } from "./quick-lists";
+import { listProjectSessions, listProjects, listProjectsWithTasks } from "./projects";
+import { listQuickListsWithItems } from "./quick-lists";
 import { storedRead } from "./stored-results";
 import { getUserSettings, getUserTimezoneWithFallback } from "./user-settings";
 
@@ -71,28 +71,8 @@ export const storedProjectSessions = storedRead("projectSessions", ["events", "p
   listProjectSessions(db, userId),
 );
 
-export const storedProjectDetail = storedRead(
-  "projectDetail",
-  ["projects", "intentions"],
-  (userId, projectId: string) => getProjectDetail(db, { userId, projectId }),
-);
-
-export const storedQuickLists = storedRead("quickLists", ["quickLists"], (userId) =>
-  listQuickLists(db, userId),
-);
-
 export const storedQuickListsWithItems = storedRead("quickListsWithItems", ["quickLists"], (userId) =>
   listQuickListsWithItems(db, userId),
-);
-
-export const storedQuickListPreviews = storedRead("quickListPreviews", ["quickLists"], (userId) =>
-  listQuickListPreviews(db, userId),
-);
-
-export const storedQuickListDetail = storedRead(
-  "quickListDetail",
-  ["quickLists"],
-  (userId, quickListId: string) => getQuickListDetail(db, { userId, quickListId }),
 );
 
 export const storedJournals = storedRead("journals", ["journals"], (userId) => listJournals(db, userId));
