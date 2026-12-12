@@ -39,3 +39,10 @@ export const isDemoUser = cache(async () => {
   const { data } = await supabase.auth.getClaims();
   return data?.claims.is_anonymous === true;
 });
+
+/** The signed-in user's email, from their login token (no trip to Supabase); "" for demo visitors. */
+export const currentEmail = cache(async () => {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getClaims();
+  return typeof data?.claims.email === "string" ? data.claims.email : "";
+});
