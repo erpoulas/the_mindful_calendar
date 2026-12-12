@@ -1,10 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
 import { Search } from "lucide-react";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
 import { pageFirstLine, searchJournalPages } from "@/lib/journal-page";
+import { BrowserLink } from "../browser-link";
 import { JOURNAL_ROW_CLASS } from "./journal-art";
 
 type PastPage = {
@@ -53,7 +53,7 @@ export function JournalPastPages({ journalId, pages }: { journalId: string; page
         {wanted
           ? results.map((result) => (
               <li key={result.id}>
-                <Link href={dashboardRoutes.journals(journalId, result.id)} className={JOURNAL_ROW_CLASS}>
+                <BrowserLink href={dashboardRoutes.journals(journalId, result.id)} className={JOURNAL_ROW_CLASS}>
                   <span className={DATE_CLASS}>{pages.find((page) => page.id === result.id)!.date}</span>
                   <span className="block text-sm wrap-anywhere">
                     {result.snippet.before}
@@ -62,19 +62,19 @@ export function JournalPastPages({ journalId, pages }: { journalId: string; page
                     )}
                     {result.snippet.after}
                   </span>
-                </Link>
+                </BrowserLink>
               </li>
             ))
           : pages.map((page) => {
               const firstLine = pageFirstLine(page.content, page.promptText);
               return (
                 <li key={page.id}>
-                  <Link href={dashboardRoutes.journals(journalId, page.id)} className={JOURNAL_ROW_CLASS}>
+                  <BrowserLink href={dashboardRoutes.journals(journalId, page.id)} className={JOURNAL_ROW_CLASS}>
                     <span className={DATE_CLASS}>{page.date}</span>
                     <span className={`block truncate text-sm ${firstLine ? "" : "text-muted-foreground italic"}`}>
                       {firstLine || "Blank page"}
                     </span>
-                  </Link>
+                  </BrowserLink>
                 </li>
               );
             })}

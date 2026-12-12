@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { BrowserLink } from "../browser-link";
 import { JournalPage } from "./journal-page";
 
 type PastPage = {
@@ -142,14 +142,13 @@ export function JournalLog({
       {/* Below the writing, so the page opens on it. */}
       {belowPage}
       {pages.length > 0 && (
-        <Link
+        <BrowserLink
           href={pastPagesHref}
-          prefetch
           className="flex min-h-11 items-center justify-between gap-2 rounded-full border border-amber-900/10 bg-white/55 px-4 text-sm transition hover:bg-white"
         >
           Past pages
           <span className="text-muted-foreground">{pages.length}</span>
-        </Link>
+        </BrowserLink>
       )}
     </div>
   );

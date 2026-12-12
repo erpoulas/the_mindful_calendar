@@ -10,6 +10,7 @@ import { affirmationsQuery } from "@/lib/affirmations-store";
 import { readDopamineMenu } from "@/lib/dopamine-menu-board";
 import { dopamineMenuQuery } from "@/lib/dopamine-menu-store";
 import { intentionsQuery } from "@/lib/intentions-store";
+import { journalsQuery } from "@/lib/journals-store";
 import { postItsQuery } from "@/lib/post-its-store";
 import { readProjectsBoard } from "@/lib/projects-board";
 import { projectSessionsQuery, projectsQuery } from "@/lib/projects-store";
@@ -27,6 +28,7 @@ import {
   storedCalendarEvents,
   storedDashboardPreferences,
   storedIntentions,
+  storedJournals,
   storedJournalSchedules,
   storedProjectSessions,
   storedQuickListsWithItems,
@@ -80,6 +82,7 @@ export default async function DashboardPage({
     readDopamineMenu(userId),
     storedIntentions(userId),
     storedProjectSessions(userId),
+    storedJournals(userId),
   ]);
   timezoneFreeQueries.catch(() => {});
 
@@ -100,7 +103,7 @@ export default async function DashboardPage({
     projects,
     reviewStats,
     events,
-    [{ hiddenPanels, panelOrder }, postIts, googleConnection, cookieStore, journalSchedules, quickLists, dopamineMenu, intentions, projectSessions],
+    [{ hiddenPanels, panelOrder }, postIts, googleConnection, cookieStore, journalSchedules, quickLists, dopamineMenu, intentions, projectSessions, journals],
   ] = await Promise.all([
     readAffirmationsBoard(userId, timeZone),
     readProjectsBoard(userId, { timezone: savedTimeZone, use24HourClock: displaySettings.use24HourClock }),
@@ -123,6 +126,8 @@ export default async function DashboardPage({
   store.setQueryData(projectsQuery.queryKey, projects);
   store.setQueryData(projectSessionsQuery.queryKey, projectSessions);
   store.setQueryData(postItsQuery.queryKey, postIts);
+  // Just the list: each journal's pages load when it's opened.
+  store.setQueryData(journalsQuery.queryKey, journals);
   store.setQueryData(settingsQuery.queryKey, { timezone: savedTimeZone, ...displaySettings });
   store.setQueryData(
     accountQuery.queryKey,
