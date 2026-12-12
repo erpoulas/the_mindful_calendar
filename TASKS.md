@@ -181,7 +181,6 @@ Sections follow the build order in [project-summary.md](./project-summary.md).
 
 ## Instant app (browser data store, background saves)
 Make every screen show up at once and save in the background, like Google Calendar. The design and the reasons are in project-summary.md, "Instant app plan". Do these in order; the popup tasks can run in parallel once the groundwork is done.
-- [ ] Remember between visits: save the store to the browser's disk (TanStack Query's IndexedDB add-on) so the app opens instantly, then refreshes quietly (requested 2026-12-09)
 - [ ] Clean up and re-document: remove server actions and stored reads nothing uses any more, rewrite AGENTS.md's popup, "Stored results" and server-action rules for the new way, and measure again against the baseline (requested 2026-12-09)
 - [ ] Code audit for OOP and repeated code (requested 2026-12-10): go through `src/lib/`, `src/app/` and `src/components/` for logic written more than once (merge it into one helper or component) and for feature code that would read better as a class in the existing style (like the `StoreArea` stores). List the findings for the user and agree which to change before changing them. Do it after "Clean up and re-document" above, so it skips code that is about to be removed.
 - [ ] Optional: live updates from the user's other devices (Supabase Realtime) and offline use (requested 2026-12-09)

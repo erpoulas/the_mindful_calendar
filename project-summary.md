@@ -135,16 +135,16 @@ Workout Library (YouTube API integration), Meal Planning (reuses Workout Library
 **How it will work instead (like Google Calendar):**
 1. A **data store in the browser** holds the user's data (the surrounding weeks of events, intentions, projects, lists...), loaded in bulk at startup.
 2. **Screens read from that store**, so flipping weeks or opening a popup needs no network trip.
-3. A **background sync layer** saves edits (shown at once, retried, undone with a message if they truly fail), refreshes from the server now and then and when the tab comes back, and keeps the store on disk so the app opens instantly next time.
+3. A **background sync layer** saves edits (shown at once, retried, undone with a message if they truly fail), refreshes from the server now and then and when the tab comes back.
 
 **Decisions:**
 - **Stay a web app.** Speed comes from where the data lives, not from being native: a native app that asks the server for every screen is just as slow.
-- **TanStack Query** is the browser's data store (caching, background refresh, instant edits with undo, saving to disk via IndexedDB). A sync engine (PowerSync, ElectricSQL, Zero) was considered and set aside: it adds new infrastructure and changes the most code. It stays an option if full offline use is wanted later.
+- **TanStack Query** is the browser's data store (caching, background refresh, instant edits with undo). A sync engine (PowerSync, ElectricSQL, Zero) was considered and set aside: it adds new infrastructure and changes the most code. It stays an option if full offline use is wanted later.
 - **Route Handlers (JSON endpoints) replace server actions for saving and loading**, so saves run in parallel. They call the existing `src/lib/` functions unchanged and validate with the same Zod schemas, which the browser also uses before sending.
 - **Convert one feature at a time**, calendar first (the biggest win), so the app keeps working throughout.
 - **No PWA** (home-screen web app): the user doesn't want it.
 
-**Stack changes:** UI (React, Tailwind, shadcn/Base UI, dnd-kit), data access (`src/lib/`, Prisma), database and sign-in (Supabase), Google sync and hosting (Vercel) stay. New: TanStack Query and its save-to-disk add-on. Changing: screens move from Server Components to Client Components reading the store; saving moves from server actions to Route Handlers. Shrinking: the stored-results layer (`stored-reads.ts`, Next's Data Cache). AGENTS.md's popup, stored-results and server-action rules get rewritten to match.
+**Stack changes:** UI (React, Tailwind, shadcn/Base UI, dnd-kit), data access (`src/lib/`, Prisma), database and sign-in (Supabase), Google sync and hosting (Vercel) stay. New: TanStack Query. Changing: screens move from Server Components to Client Components reading the store; saving moves from server actions to Route Handlers. Shrinking: the stored-results layer (`stored-reads.ts`, Next's Data Cache). AGENTS.md's popup, stored-results and server-action rules get rewritten to match.
 
 **Baseline to beat (measured 2026-12-09):** the deployed app, a fresh /demo account, laptop size (1280×800), headless Chrome on a home connection; the middle value of 5 tries. "Shown" is from the click until the result is on screen. Rerun with `node scripts/measure-clicks.mjs` (see the top of that file).
 
@@ -167,7 +167,7 @@ Workout Library (YouTube API integration), Meal Planning (reuses Workout Library
 What this shows:
 - **The event form is the main wait:** creating, opening and saving an event cost about 1.5 s of waiting in all. That is the calendar step of this plan.
 - **A hidden cost after every save:** the save makes Next throw away the browser's preloaded screens, and the app preloads every popup, the neighbouring weeks and the month view again: 12–16 requests, about 2 s of background traffic per save. Nothing waits on screen, but on a phone connection it competes with the next click.
-- **Opening the app** waits on the server every time (the "Remember between visits" step).
+- **Opening the app** waits on the server every time. Keeping the store on disk (IndexedDB) was planned to fix that and then dropped (2026-12-12) after measuring the live site: the server's HTML already shows the events before the app's code starts (laptop: events at 300–1200 ms, the app started at about the same time; phone with a slowed CPU and network: events at 650–1070 ms, the app started at 1160–1840 ms). A disk copy can only be read once the app has started, so it would be no faster on a laptop and about half a second slower on a phone. What varies is the server's wait for the database (280–1200 ms on a laptop).
 - **Not covered, and slower in real use:** jumping several weeks at once (only the next week is preloaded), a real account with more data, and a phone on mobile data.
 
 **Phone app, later (optional):** the endpoints and the browser data store are exactly what a phone app needs, so this rework is its groundwork.
