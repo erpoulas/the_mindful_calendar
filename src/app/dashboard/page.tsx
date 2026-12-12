@@ -82,7 +82,12 @@ export default async function DashboardPage({
     readDopamineMenu(userId),
     storedIntentions(userId),
     storedProjectSessions(userId),
-    storedJournals(userId),
+    // Only the Journals popup needs it, and it loads the list itself if
+    // this fails, so a failure here mustn't break the whole dashboard.
+    storedJournals(userId).catch((error) => {
+      console.error("Couldn't read the journals list", error);
+      return null;
+    }),
   ]);
   timezoneFreeQueries.catch(() => {});
 
@@ -127,7 +132,7 @@ export default async function DashboardPage({
   store.setQueryData(projectSessionsQuery.queryKey, projectSessions);
   store.setQueryData(postItsQuery.queryKey, postIts);
   // Just the list: each journal's pages load when it's opened.
-  store.setQueryData(journalsQuery.queryKey, journals);
+  if (journals) store.setQueryData(journalsQuery.queryKey, journals);
   store.setQueryData(settingsQuery.queryKey, { timezone: savedTimeZone, ...displaySettings });
   store.setQueryData(
     accountQuery.queryKey,

@@ -46,10 +46,10 @@ function pickPage(entry: JournalDetailEntry) {
  */
 export function JournalsView() {
   const search = useSearchParams();
-  const { data: journals } = useQuery(journalsQuery);
+  const { data: journals, isError, refetch } = useQuery(journalsQuery);
   const timeZone = useQuery(settingsQuery).data?.timezone ?? "UTC";
   const saves = useJournalSaves();
-  if (!journals) return <PanelLoading />;
+  if (!journals) return isError ? <LoadFailed what="your journals" retry={refetch} /> : <PanelLoading />;
 
   const activeId = search.get("id") ?? undefined;
   const view = search.get("view");
@@ -118,17 +118,21 @@ function LoadTabs({ journalIds }: { journalIds: string[] }) {
   return null;
 }
 
-/** Its pages load the first time it's opened (the dashboard only brings the list). */
-function useJournalDetail(journalId: string) {
-  const { data, isError, refetch } = useQuery(journalDetailQuery(journalId));
-  const failed = isError && !data && (
+function LoadFailed({ what, retry }: { what: string; retry: () => unknown }) {
+  return (
     <div className="flex flex-col items-start gap-2 text-sm text-muted-foreground">
-      <p>Couldn&apos;t load this journal.</p>
-      <Button type="button" variant="outline" size="sm" onClick={() => void refetch()}>
+      <p>Couldn&apos;t load {what}.</p>
+      <Button type="button" variant="outline" size="sm" onClick={() => void retry()}>
         Try again
       </Button>
     </div>
   );
+}
+
+/** Its pages load the first time it's opened (the dashboard only brings the list). */
+function useJournalDetail(journalId: string) {
+  const { data, isError, refetch } = useQuery(journalDetailQuery(journalId));
+  const failed = isError && !data && <LoadFailed what="this journal" retry={refetch} />;
   return { detail: data, failed };
 }
 

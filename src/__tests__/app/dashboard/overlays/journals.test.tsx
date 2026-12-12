@@ -31,9 +31,9 @@ const GRATITUDE: JournalDetail = {
   schedule: null,
 };
 
-function renderFromStore({ detail = true } = {}) {
+function renderFromStore({ detail = true, list = true } = {}) {
   const queryClient = makeQueryClient();
-  queryClient.setQueryData(journalsQuery.queryKey, JOURNALS);
+  if (list) queryClient.setQueryData(journalsQuery.queryKey, JOURNALS);
   queryClient.setQueryData(settingsQuery.queryKey, { timezone: "UTC", extraTimezones: [], use24HourClock: false });
   if (detail) queryClient.setQueryData(journalDetailQuery("j1").queryKey, GRATITUDE);
   render(
@@ -71,6 +71,14 @@ describe("JournalsView", () => {
     renderFromStore({ detail: false });
 
     expect(await screen.findByText("Couldn't load this journal.")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
+  });
+
+  it("says so, with a way to try again, when the list of journals couldn't load", async () => {
+    vi.mocked(api.get).mockRejectedValue(new ApiRequestError(404, "Not found"));
+    renderFromStore({ list: false });
+
+    expect(await screen.findByText("Couldn't load your journals.")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Try again" })).toBeInTheDocument();
   });
 
