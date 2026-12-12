@@ -27,3 +27,11 @@ export const JournalScheduleSchema = z.object({
   startMinutes: z.coerce.number().int().min(0).max(24 * 60 - 1),
   durationMinutes: z.coerce.number().int().min(5).max(12 * 60),
 });
+
+// New ones from the browser carry the id it made, so a retried save can't add them twice.
+export const NewJournalSchema = CreateJournalSchema.extend({ id: z.uuid().optional() });
+export const NewJournalPromptSchema = AddJournalPromptSchema.extend({ id: z.uuid().optional() });
+export const NewJournalEntrySchema = z.object({ id: z.uuid().optional(), content: z.string().trim().optional() });
+
+/** Whether deleting a journal also deletes its past pages' events, or leaves them on the calendar. */
+export const DeleteJournalSchema = z.object({ pastEvents: z.enum(["delete", "keep"]).default("keep") });

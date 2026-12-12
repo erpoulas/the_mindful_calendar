@@ -603,3 +603,32 @@ describe("deleteJournalEntry", () => {
     });
   });
 });
+
+// Ids made in the browser: saving the same one again returns the first copy.
+describe("saving the browser's id twice", () => {
+  const ids = {
+    journal: "0d6f3a52-8a3e-4d4f-9a2b-7c1d2e3f4a5b",
+    prompt: "1d6f3a52-8a3e-4d4f-9a2b-7c1d2e3f4a5b",
+    entry: "2d6f3a52-8a3e-4d4f-9a2b-7c1d2e3f4a5b",
+  };
+
+  it("keeps one journal, one prompt and one page (with one event)", async () => {
+    await withRollback(async (tx) => {
+      const journal = await createJournal(tx, { userId: "test-user-1", id: ids.journal, name: "Gratitude" });
+      expect((await createJournal(tx, { userId: "test-user-1", id: ids.journal, name: "Gratitude" })).id).toBe(journal.id);
+
+      const prompt = await addJournalPrompt(tx, { userId: "test-user-1", journalId: journal.id, id: ids.prompt, text: "Why?" });
+      const promptAgain = await addJournalPrompt(tx, { userId: "test-user-1", journalId: journal.id, id: ids.prompt, text: "Why?" });
+      expect(promptAgain?.id).toBe(prompt?.id);
+
+      const entry = await createJournalEntry(tx, { userId: "test-user-1", journalId: journal.id, id: ids.entry, content: "Hi" });
+      const entryAgain = await createJournalEntry(tx, { userId: "test-user-1", journalId: journal.id, id: ids.entry, content: "Hi" });
+      expect(entryAgain?.id).toBe(entry?.id);
+
+      const detail = await getJournalDetail(tx, { userId: "test-user-1", journalId: journal.id });
+      expect(detail?.prompts).toHaveLength(1);
+      expect(detail?.entries).toHaveLength(1);
+      expect(await tx.calendarEvent.count({ where: { userId: "test-user-1", journalEntry: { journalId: journal.id } } })).toBe(1);
+    });
+  });
+});

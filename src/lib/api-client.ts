@@ -48,8 +48,9 @@ export class ApiClient {
     return this.request<Result>("PATCH", path, body);
   }
 
-  delete<Result>(path: string) {
-    return this.request<Result>("DELETE", path);
+  /** `body` for a choice about how to delete (e.g. a journal's past events). */
+  delete<Result>(path: string, body?: unknown) {
+    return this.request<Result>("DELETE", path, body);
   }
 
   private async request<Result>(method: string, url: string, body?: unknown): Promise<Result> {

@@ -5,7 +5,12 @@ import { getOrCreateJournalIntention } from "./intentions";
 import { getUserTimezoneWithFallback } from "./user-settings";
 import { toWallClockDate } from "./wall-clock";
 
-export async function createJournal(client: DbClient, data: { userId: string; name: string }) {
+export async function createJournal(client: DbClient, data: { userId: string; name: string; id?: string }) {
+  // An id made in the browser: saving again returns the first copy.
+  if (data.id) {
+    const existing = await client.journal.findFirst({ where: { id: data.id, userId: data.userId } });
+    if (existing) return existing;
+  }
   return client.journal.create({ data });
 }
 
@@ -96,15 +101,19 @@ export async function deleteJournal(
 
 export async function addJournalPrompt(
   client: DbClient,
-  params: { userId: string; journalId: string; text: string },
+  params: { userId: string; journalId: string; text: string; id?: string },
 ) {
   const journal = await client.journal.findFirst({
     where: { id: params.journalId, userId: params.userId },
   });
   if (!journal) return null;
 
+  if (params.id) {
+    const existing = await client.journalPrompt.findFirst({ where: { id: params.id, journalId: journal.id } });
+    if (existing) return existing;
+  }
   return client.journalPrompt.create({
-    data: { journalId: params.journalId, text: params.text },
+    data: { id: params.id, journalId: params.journalId, text: params.text },
   });
 }
 
@@ -148,6 +157,8 @@ export async function createJournalEntry(
   params: {
     userId: string;
     journalId: string;
+    /** An id made in the browser: saving again returns the first copy (and makes no second event). */
+    id?: string;
     promptText?: string;
     content?: string;
     mediaUrls?: string[];
@@ -160,6 +171,10 @@ export async function createJournalEntry(
   });
   if (!journal) return null;
 
+  if (params.id) {
+    const existing = await client.journalEntry.findFirst({ where: { id: params.id, userId: params.userId } });
+    if (existing) return existing;
+  }
   const journalIntention = await getOrCreateJournalIntention(client, params.userId);
 
   // Events are stored as wall-clock times, so "now" must be converted to the
@@ -177,6 +192,7 @@ export async function createJournalEntry(
 
   return client.journalEntry.create({
     data: {
+      id: params.id,
       userId: params.userId,
       journalId: params.journalId,
       calendarEventId: event.id,
