@@ -2,12 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useQuery } from "@tanstack/react-query";
 import { buttonVariants } from "@/components/ui/button";
 import type { CalendarStoreEvent } from "@/lib/calendar-store";
 import type { CalendarParams } from "@/lib/calendar-view";
 import { calendarEventHref, dashboardRoutes } from "@/lib/dashboard-routes";
 import { buildHourLabelColumns } from "@/lib/hour-labels";
 import { eventColor } from "@/lib/intention-colors";
+import { settingsQuery } from "@/lib/settings-store";
 import { CalendarLink } from "./calendar-link";
 import { useCalendar } from "./calendar-provider";
 import { GoogleCalendarSync } from "./google-calendar-sync";
@@ -34,16 +36,10 @@ export function movableEvents(events: CalendarStoreEvent[]): TimeGridEvent[] {
  * The calendar's heading, week/month switch, arrows and grid, drawn from
  * the store (see CalendarProvider). Also keeps Google Calendar in sync.
  */
-export function Calendar({
-  googleConnected,
-  extraTimezones,
-  use24HourClock,
-}: {
-  googleConnected: boolean;
-  extraTimezones: string[];
-  use24HourClock: boolean;
-}) {
+export function Calendar({ googleConnected }: { googleConnected: boolean }) {
   const { view, events, journalTimes, timeZone, eventsVersion } = useCalendar();
+  // From the store, so a change in Account settings shows at once.
+  const { extraTimezones = [], use24HourClock = false } = useQuery(settingsQuery).data ?? {};
   const isMonth = view.mode === "month";
   const today: CalendarParams = { mode: view.mode, start: null };
 

@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { dehydrate, HydrationBoundary } from "@tanstack/react-query";
 import { logout } from "@/app/actions/auth";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { readAccountDetails } from "@/lib/account-details";
 import { getCurrentUserId, isDemoUser } from "@/lib/auth";
 import { readAffirmationsBoard } from "@/lib/affirmations-board";
 import { affirmationsQuery } from "@/lib/affirmations-store";
@@ -13,6 +14,7 @@ import { postItsQuery } from "@/lib/post-its-store";
 import { readProjectsBoard } from "@/lib/projects-board";
 import { projectSessionsQuery, projectsQuery } from "@/lib/projects-store";
 import { quickListsQuery } from "@/lib/quick-lists-store";
+import { accountQuery, settingsQuery } from "@/lib/settings-store";
 import { calendarEventsQuery } from "@/lib/calendar-store";
 import { calendarParamsFrom, calendarView } from "@/lib/calendar-view";
 import { getWeekRange } from "@/lib/calendar-week";
@@ -121,6 +123,11 @@ export default async function DashboardPage({
   store.setQueryData(projectsQuery.queryKey, projects);
   store.setQueryData(projectSessionsQuery.queryKey, projectSessions);
   store.setQueryData(postItsQuery.queryKey, postIts);
+  store.setQueryData(settingsQuery.queryKey, { timezone: savedTimeZone, ...displaySettings });
+  store.setQueryData(
+    accountQuery.queryKey,
+    await readAccountDetails(userId, { demo, googleConnected: googleConnection !== null }),
+  );
 
   // Only nudge when connecting would actually work (the Google env vars are
   // set) and the user hasn't already closed the banner.
@@ -207,11 +214,7 @@ export default async function DashboardPage({
               postIts={<PostItColumn capped />}
             >
               <div className="isolate relative flex h-[85svh] flex-col overflow-clip rounded lg:h-auto lg:min-h-0 lg:flex-1">
-                <Calendar
-                  googleConnected={googleConnection !== null}
-                  extraTimezones={displaySettings.extraTimezones}
-                  use24HourClock={displaySettings.use24HourClock}
-                />
+                <Calendar googleConnected={googleConnection !== null} />
 
                 <div className="relative z-10 mx-2 mb-2 shrink-0 lg:mx-4">
                   <PanelCustomizerControls hiddenPanels={hiddenPanels} />

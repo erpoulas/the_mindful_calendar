@@ -1,7 +1,7 @@
-import { stringParam } from "@/lib/dashboard-routes";
 import { AccountSettingsView } from "../../overlays/account-settings";
 
-export default async function AccountPanel({ searchParams }: PageProps<"/dashboard/account">) {
-  const query = await searchParams;
-  return <AccountSettingsView googleOutcome={stringParam(query.google)} />;
+// Drawn from the browser's store, which the dashboard filled in, so opening
+// it needs no database reads.
+export default function AccountPanel() {
+  return <AccountSettingsView />;
 }

@@ -1,39 +1,46 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { disconnectGoogleCalendarAction } from "@/app/actions/google-calendar";
 import { Button, buttonVariants } from "@/components/ui/button";
-import Link from "next/link";
-import { getCurrentUserId, isDemoUser } from "@/lib/auth";
 import { dashboardRoutes } from "@/lib/dashboard-routes";
-import { storedSettings } from "@/lib/stored-reads";
-import { createClient } from "@/lib/supabase/server";
-import { db } from "@/lib/db";
-import { isGoogleCalendarConfigured } from "@/lib/google-calendar";
-import { getGoogleConnection } from "@/lib/google-connections";
+import { accountQuery, settingsQuery } from "@/lib/settings-store";
+import { PanelLoading } from "../panel-loading";
 import {
   CalendarDisplayForm,
   ChangeEmailForm,
   ChangePasswordForm,
   TimezoneForm,
 } from "./account-settings-forms";
+import { useSettingsSaves } from "./use-settings-saves";
 
-export async function AccountSettingsView({ googleOutcome }: { googleOutcome?: string }) {
-  const userId = await getCurrentUserId();
-  const supabase = await createClient();
+/** The Account settings popup, drawn from the browser's store (filled in with the dashboard). */
+export function AccountSettingsView() {
+  const { data: settings } = useQuery(settingsQuery);
+  const { data: account } = useQuery(accountQuery);
+  const googleOutcome = useSearchParams().get("google") ?? undefined;
+  const saves = useSettingsSaves();
+  if (!settings || !account) return <PanelLoading />;
 
-  const [{ timezone, ...calendarDisplay }, { data }, googleConnection, demo] = await Promise.all([
-    storedSettings(userId),
-    supabase.auth.getUser(),
-    getGoogleConnection(db, userId),
-    isDemoUser(),
-  ]);
+  const timezoneForm = <TimezoneForm currentTimezone={settings.timezone ?? "UTC"} onPick={saves.setTimezone} />;
+  const displayForm = (
+    <CalendarDisplayForm
+      extraTimezones={settings.extraTimezones}
+      use24HourClock={settings.use24HourClock}
+      onSave={saves.setDisplay}
+    />
+  );
 
   // A demo account is thrown away after a day, so it has no Google
   // connection, email or password to manage.
-  if (demo) {
+  if (account.demo) {
     return (
       <div className="flex flex-col gap-6">
         <DemoAccountNote />
-        <TimezoneForm currentTimezone={timezone ?? "UTC"} />
-        <CalendarDisplayForm {...calendarDisplay} />
+        {timezoneForm}
+        {displayForm}
         <ReplayTourSection />
       </div>
     );
@@ -41,10 +48,14 @@ export async function AccountSettingsView({ googleOutcome }: { googleOutcome?: s
 
   return (
     <div className="flex flex-col gap-6">
-      <GoogleCalendarSection connected={googleConnection !== null} outcome={googleOutcome} />
-      <TimezoneForm currentTimezone={timezone ?? "UTC"} />
-      <CalendarDisplayForm {...calendarDisplay} />
-      <ChangeEmailForm currentEmail={data.user?.email ?? ""} />
+      <GoogleCalendarSection
+        connected={account.googleConnected}
+        configured={account.googleConfigured}
+        outcome={googleOutcome}
+      />
+      {timezoneForm}
+      {displayForm}
+      <ChangeEmailForm currentEmail={account.email} />
       <ChangePasswordForm />
       <ReplayTourSection />
     </div>
@@ -87,8 +98,22 @@ const OUTCOME_MESSAGES: Record<string, { text: string; success: boolean }> = {
   error: { text: "Couldn't connect to Google Calendar. Please try again.", success: false },
 };
 
-function GoogleCalendarSection({ connected, outcome }: { connected: boolean; outcome?: string }) {
+function GoogleCalendarSection({
+  connected,
+  configured,
+  outcome,
+}: {
+  connected: boolean;
+  configured: boolean;
+  outcome?: string;
+}) {
+  const queryClient = useQueryClient();
   const message = outcome ? OUTCOME_MESSAGES[outcome] : undefined;
+
+  async function disconnect() {
+    await disconnectGoogleCalendarAction();
+    await queryClient.invalidateQueries({ queryKey: accountQuery.queryKey });
+  }
 
   return (
     <section className="flex flex-col gap-3 rounded border p-4">
@@ -106,12 +131,12 @@ function GoogleCalendarSection({ connected, outcome }: { connected: boolean; out
       )}
 
       {connected ? (
-        <form action={disconnectGoogleCalendarAction}>
+        <form action={disconnect}>
           <Button type="submit" variant="outline" className="w-full">
             Disconnect Google Calendar
           </Button>
         </form>
-      ) : isGoogleCalendarConfigured() ? (
+      ) : configured ? (
         // A plain <a>, not next/link: this leaves the app for Google's page,
         // so it must be a full page load rather than a client-side navigation.
         <a href="/auth/google" className={buttonVariants()}>
