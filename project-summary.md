@@ -170,6 +170,21 @@ What this shows:
 - **Opening the app** waits on the server every time. Keeping the store on disk (IndexedDB) was planned to fix that and then dropped (2026-12-12) after measuring the live site: the server's HTML already shows the events before the app's code starts (laptop: events at 300–1200 ms, the app started at about the same time; phone with a slowed CPU and network: events at 650–1070 ms, the app started at 1160–1840 ms). A disk copy can only be read once the app has started, so it would be no faster on a laptop and about half a second slower on a phone. What varies is the server's wait for the database (280–1200 ms on a laptop).
 - **Not covered, and slower in real use:** jumping several weeks at once (only the next week is preloaded), a real account with more data, and a phone on mobile data.
 
+**Measured again after the move (2026-12-12),** same setup:
+
+| Click | Before | After |
+|---|---|---|
+| Load the dashboard (full page) | 600 ms | 370 ms (up to 1310) |
+| Open any of the 8 popups | 40–90 ms | 60–85 ms |
+| Next week / previous week | 31 / 23 ms | 32 / 45 ms |
+| Create an event | 550 ms | 82 ms (the form closes at once, saves in the background) |
+| Open an event's edit form | 365 ms | 368 ms (still drawn on the server) |
+| Save an event edit | 600 ms | 93 ms |
+| Drag an event | 37 ms | 56 ms |
+| Add / tick a list item | 14 / 11 ms | 15 / 15 ms |
+
+Still left: opening an event's edit form waits on the server, and an event save still sets off about 1 s of background reloads (8 page loads after the redraw).
+
 **Phone app, later (optional):** the endpoints and the browser data store are exactly what a phone app needs, so this rework is its groundwork.
 - **Capacitor first:** wraps this same web app in a real App Store app. Reuses nearly all the code and keeps the custom look (glass, art, handwriting) exactly. Feels slightly "web" in motion (no real swipe-back, web keyboard and scrolling), so it needs polish: switch off web give-aways (text selection on long-press, tap flash, page bounce), keep text boxes at 16px or more (iPhone zooms in on smaller ones), space around the notch and home bar, add haptics.
 - **React Native (Expo) if that feel isn't good enough:** a truly native app (real scrolling, swipe-back, native-thread animations, real text fields, menus and date pickers) in the same TypeScript and React. Reuses the endpoints, TanStack Query, Zod rules and types, but rebuilds every screen: the drag-and-drop calendar (dnd-kit is web-only) and the glass, gradient and mask effects (native add-ons such as Expo's blur and gradient components) need redoing.

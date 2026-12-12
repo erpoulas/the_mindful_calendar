@@ -16,7 +16,8 @@ See [project-summary.md](./project-summary.md) for the data model and design rea
 
 ## Stack
 
-- **Next.js 16** (App Router) and **React 19**: frontend and backend in one project, using server actions
+- **Next.js 16** (App Router) and **React 19**: frontend and backend in one project, with JSON endpoints (Route Handlers)
+- **TanStack Query**: the data store in the browser that screens read from and save through
 - **TypeScript**, **Tailwind CSS 4**, **shadcn/ui** on `@base-ui/react`, lucide icons
 - **dnd-kit**: drag and drop
 - **Zod**: input validation
@@ -129,7 +130,8 @@ Vitest uses the `vmThreads` pool (see `vitest.config.ts`), because the default p
 src/
   app/
     dashboard/          the calendar page, panels and popups (overlays/)
-    actions/            server actions, one file per feature
+    api/                JSON endpoints the browser loads and saves through
+    actions/            the few server actions left (sign-in, demo, panel layout...)
     login/ signup/ forgot-password/ reset-password/   sign-in pages
     auth/               password-reset confirm and Google OAuth routes
   lib/
