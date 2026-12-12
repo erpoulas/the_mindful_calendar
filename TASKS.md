@@ -182,8 +182,7 @@ Sections follow the build order in [project-summary.md](./project-summary.md).
 ## Instant app (browser data store, background saves)
 Make every screen show up at once and save in the background, like Google Calendar. The design and the reasons are in project-summary.md, "Instant app plan". Do these in order; the popup tasks can run in parallel once the groundwork is done.
 - [ ] Journals popup on the browser store, saving in the background (requested 2026-12-09)
-- [ ] Intentions popup on the browser store, saving in the background (requested 2026-12-09) (claimed: agent-3, 2026-12-11)
-- [ ] Post-its on the browser store, saving in the background (requested 2026-12-09)
+- [ ] Post-its on the browser store, saving in the background (requested 2026-12-09) (claimed: agent-3, 2026-12-11)
 - [ ] Account settings on the browser store, saving in the background (requested 2026-12-09)
 - [ ] Remember between visits: save the store to the browser's disk (TanStack Query's IndexedDB add-on) so the app opens instantly, then refreshes quietly (requested 2026-12-09)
 - [ ] Clean up and re-document: remove server actions and stored reads nothing uses any more, rewrite AGENTS.md's popup, "Stored results" and server-action rules for the new way, and measure again against the baseline (requested 2026-12-09)
@@ -197,6 +196,7 @@ Make every screen show up at once and save in the background, like Google Calend
 - [x] Quick Lists popup on the browser store, saving in the background (requested 2026-12-09) (done: f1965d5, 392ebf8)
 - [x] Dopamine menu popup on the browser store, saving in the background (requested 2026-12-09) (done: 433fd99, 2055b8f)
 - [x] Project Tracker popup on the browser store, saving in the background (requested 2026-12-09) (done: 86dfb20, 9880631)
+- [x] Intentions popup on the browser store, saving in the background (requested 2026-12-09) (done: fc54709, 3052e8f)
 
 ## Sign-in polish
 - [x] Password preview: a show/hide (eye) toggle on password fields (done: 7cb694b)
